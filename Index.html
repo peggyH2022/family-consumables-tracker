@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>家庭消耗品管理系統</title>
+  <style>
+    :root {
+      --primary: #0F6B57;
+      --primary-light: #E6F4EA;
+      --bg: #F5F7F6;
+      --card: #FFFFFF;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --red-bg: #FCE8E6;
+      --red-text: #B91C1C;
+      --yellow-bg: #FEF7E0;
+      --green-bg: #E6F4EA;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 72px;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .refresh-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .action-btn {
+      padding: 14px 10px;
+      border: 2px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .action-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .action-btn small { font-size: 11px; font-weight: 400; color: var(--muted); }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      margin-top: 12px;
+    }
+    select, input[type="text"], input[type="date"], input[type="number"], input[type="password"], textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; font-size: 14px; }
+    .info-pill {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #F3F4F6;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #374151;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .alert-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--red-bg);
+      color: var(--red-text);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .submit-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .secondary-btn {
+      padding: 8px 12px;
+      background: #F3F4F6;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    .checkbox-row input { width: 18px; height: 18px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+    .filter-chip {
+      white-space: nowrap;
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .status-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+    .bg-red { background: var(--red-bg); }
+    .bg-yellow { background: var(--yellow-bg); }
+    .bg-green { background: var(--green-bg); }
+    .bg-gray { background: #F3F4F6; }
+    .status-title { font-weight: 600; font-size: 15px; }
+    .status-meta { font-size: 12px; color: #4B5563; margin-top: 3px; }
+    .buy-link {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 10px;
+      background: #fff;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      border: 1px solid var(--primary);
+    }
+    .batch-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #FAFAFA;
+    }
+    .batch-item.new-prod { border-color: #F59E0B; background: #FFFBEB; }
+    .log-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 30;
+    }
+    .nav-btn {
+      flex: 1;
+      padding: 12px 0;
+      border: none;
+      background: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); border-top: 2px solid var(--primary); }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 24px;
+      font-size: 14px;
+      z-index: 50;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🧴 消耗品管理</h1>
+    <button class="refresh-btn" onclick="loadData()">重新整理</button>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div class="container">
+    <div id="tab-form">
+      <div class="card">
+        <div class="action-grid">
+          <button type="button" class="action-btn active" onclick="setAction('用完並開新', this)">
+            <span>🔄 用完並開新</span>
+            <small>舊品用完＋開下一件</small>
+          </button>
+          <button type="button" class="action-btn" onclick="setAction('用完', this)">
+            <span>✅ 單純用完</span>
+            <small>暫不開新備品</small>
+          </button>
+          <button type="button" class="action-btn" onclick="setAction('開封使用', this)">
+            <span>📦 開封使用</span>
+            <small>領用／開新瓶</small>
+          </button>
+          <button type="button" class="action-btn" onclick="setAction('新購入庫', this)">
+            <span>🛒 新購入庫</span>
+            <small>補貨＋記錄花費</small>
+          </button>
+        </div>
+
+        <label for="searchInput">搜尋品項或篩選品類</label>
+        <input type="text" id="searchInput" placeholder="輸入關鍵字（例如：洗髮、維他命、防曬）..." oninput="filterProducts()">
+
+        <label for="categoryFilter">品類</label>
+        <select id="categoryFilter" onchange="onCategoryChange()">
+          <option value="">全部品類</option>
+        </select>
+
+        <label for="productSelect">選擇商品</label>
+        <select id="productSelect" onchange="onProductChange()"></select>
+
+        <div id="productInfo" class="info-pill hidden"></div>
+
+        <div id="nextProductGroup">
+          <label for="nextProductSelect">接續開封的新品（預設同款，可換品牌）</label>
+          <select id="nextProductSelect"></select>
+        </div>
+
+        <label for="dateInput">日期</label>
+        <input type="date" id="dateInput">
+
+        <div id="qtyGroup">
+          <label for="qtyInput" id="qtyLabel">件數（組數）</label>
+          <input type="number" id="qtyInput" value="1" min="1" step="1" oninput="updateQtyHint()">
+          <div id="qtyHint" class="info-pill hidden"></div>
+        </div>
+
+        <div id="costGroup" class="hidden">
+          <label for="costInput">花費金額 (TWD，選填)</label>
+          <input type="number" id="costInput" placeholder="例如：350" min="0">
+        </div>
+
+        <div id="excludeGroup" class="checkbox-row">
+          <input type="checkbox" id="excludeCheck">
+          <label for="excludeCheck" style="margin:0; color:#374151; font-weight:400;">異常消耗（打翻／長期借用，不計入平均）</label>
+        </div>
+
+        <label for="noteInput">備註（選填）</label>
+        <input type="text" id="noteInput" placeholder="例如：Amazon JP 特價購入">
+
+        <button type="button" id="submitBtn" class="submit-btn" onclick="handleSubmit()">送出紀錄</button>
+      </div>
+    </div>
+
+    <div id="tab-batch" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:15px;">✨ 訂單／收據 AI 批次入庫</strong>
+          <button type="button" class="secondary-btn" onclick="toggleApiConfig()">🔑 <span id="apiKeyStatusText">設定 API Key</span></button>
+        </div>
+
+        <div id="apiConfigBox" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+          <label for="apiKeyInput" style="margin-top:0;">Gemini API Key（僅存於你的試算表後端）</label>
+          <div style="display:flex;gap:8px;">
+            <input type="password" id="apiKeyInput" placeholder="貼上 AIza... 開頭的金鑰">
+            <button type="button" class="secondary-btn" onclick="saveApiKey()">儲存</button>
+          </div>
+        </div>
+
+        <label for="batchText">方式 1：貼上訂單明細文字（Amazon JP / 大國 / SUGI / 蝦皮）</label>
+        <textarea id="batchText" placeholder="把複製的購買品項與價格直接貼在這裡..."></textarea>
+
+        <label for="batchImage">方式 2：拍照或上傳收據／電子發票截圖</label>
+        <input type="file" id="batchImage" accept="image/*" onchange="handleImageUpload(event)">
+        <div id="imagePreviewNote" class="info-pill hidden"></div>
+
+        <div class="two-col">
+          <div>
+            <label for="batchTotalTwd">實付台幣總額 (選填)</label>
+            <input type="number" id="batchTotalTwd" placeholder="自動按比例分攤">
+          </div>
+          <div>
+            <label for="batchJpyRate">日幣匯率 (預設 0.215)</label>
+            <input type="number" id="batchJpyRate" value="0.215" step="0.001">
+          </div>
+        </div>
+
+        <div id="batchAlert" class="alert-box hidden"></div>
+
+        <button type="button" id="parseBtn" class="submit-btn" onclick="handleParseBatch()">✨ AI 解析採購明細</button>
+      </div>
+
+      <div id="batchPreviewCard" class="card hidden">
+        <strong style="font-size:15px;">請確認待入庫清單（可微調數量與金額）</strong>
+        <div class="two-col" style="margin-bottom:12px;">
+          <div>
+            <label for="batchDate">入庫日期</label>
+            <input type="date" id="batchDate">
+          </div>
+          <div>
+            <label for="batchGlobalNote">整單備註 (選填)</label>
+            <input type="text" id="batchGlobalNote" placeholder="例如：Amazon JP">
+          </div>
+        </div>
+        <div id="batchItemsList"></div>
+        <button type="button" id="batchConfirmBtn" class="submit-btn" onclick="handleConfirmBatch()">✅ 確認全部寫入試算表</button>
+      </div>
+    </div>
+
+    <div id="tab-status" class="hidden">
+      <div class="filter-bar">
+        <button class="filter-chip active" onclick="setStatusFilter('ALL', this)">全部</button>
+        <button class="filter-chip" onclick="setStatusFilter('RED', this)">🔴 急需補貨</button>
+        <button class="filter-chip" onclick="setStatusFilter('YELLOW', this)">🟡 準備比價</button>
+        <button class="filter-chip" onclick="setStatusFilter('GREEN', this)">🟢 庫存充足</button>
+      </div>
+      <div id="statusList"></div>
+    </div>
+
+    <div id="tab-logs" class="hidden">
+      <div class="card" id="logsList">載入中...</div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('form', this)">📝 快速登記</button>
+    <button class="nav-btn" onclick="switchTab('batch', this)">📋 批次入庫</button>
+    <button class="nav-btn" onclick="switchTab('status', this)">🚦 庫存燈號</button>
+    <button class="nav-btn" onclick="switchTab('logs', this)">🕒 最近紀錄</button>
+  </nav>
+
+  <script>
+    var appData = { hasApiKey: false, apiKey: '', categories: [], products: [], inUseMap: {}, recentLogs: [] };
+    var currentAction = '用完並開新';
+    var currentStatusFilter = 'ALL';
+    var compressedImageBase64 = '';
+    var compressedImageMime = 'image/jpeg';
+    var parsedBatchItems = [];
+
+    var cachedModels = null;
+
+async function getActiveModels(apiKey) {
+  if (cachedModels && cachedModels.length > 0) return cachedModels;
+  var fallback = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  try {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey);
+    var res = await fetch(url);
+    if (res.status !== 200) return fallback;
+    var data = await res.json();
+    var list = (data.models || []).filter(function (m) {
+      var name = (m.name || '').replace('models/', '');
+      var methods = m.supportedGenerationMethods || [];
+      var canGenerate = methods.indexOf('generateContent') !== -1;
+      var isGemini = name.indexOf('gemini-') === 0;
+      var isExcluded = /tts|image|live|embedding|transcribe|robotics|computer-use|carbon|argon|neon/i.test(name);
+      return canGenerate && isGemini && !isExcluded;
+    }).map(function (m) {
+      return m.name.replace('models/', '');
+    });
+
+    if (list.length === 0) return fallback;
+
+    list.sort(function (a, b) {
+      var score = function (name) {
+        var s = 0;
+        if (name.indexOf('hydrogen') !== -1 || name.indexOf('flash') !== -1) s += 100;
+        if (name.indexOf('lite') !== -1) s -= 5; // 主力模型優先確保日文收據辨識率，Lite 緊隨其後作高配額備援
+        if (name.indexOf('pro') !== -1) s -= 50;
+        if (name.indexOf('preview') !== -1 || name.indexOf('exp') !== -1) s -= 30;
+        var match = name.match(/gemini-(\d+(?:\.\d+)?)/);
+        if (match) s += parseFloat(match[1]) * 10;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+
+    cachedModels = list.slice(0, 5);
+    return cachedModels;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+    window.onload = function () {
+      var today = new Date();
+      var yyyy = today.getFullYear();
+      var mm = String(today.getMonth() + 1).padStart(2, '0');
+      var dd = String(today.getDate()).padStart(2, '0');
+      var todayStr = yyyy + '-' + mm + '-' + dd;
+      document.getElementById('dateInput').value = todayStr;
+      document.getElementById('batchDate').value = todayStr;
+      loadData();
+    };
+
+    function showToast(msg) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(function () { t.classList.add('hidden'); }, 3000);
+    }
+
+    function loadData() {
+      showToast('同步試算表資料中...');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          appData = res;
+          updateApiKeyStatus();
+          populateCategories();
+          filterProducts();
+          renderStatusList();
+          renderLogs();
+          showToast('資料已更新');
+        })
+        .withFailureHandler(function (err) { alert('讀取失敗：' + err.message); })
+        .getInitialData();
+    }
+
+    function updateApiKeyStatus() {
+      var txt = document.getElementById('apiKeyStatusText');
+      txt.textContent = appData.hasApiKey ? '已設定 Key' : '設定 API Key';
+    }
+
+    function toggleApiConfig() {
+      document.getElementById('apiConfigBox').classList.toggle('hidden');
+    }
+
+    function saveApiKey() {
+      var key = document.getElementById('apiKeyInput').value;
+      google.script.run
+        .withSuccessHandler(function (res) {
+          appData.hasApiKey = res.hasKey;
+          appData.apiKey = res.apiKey;
+          updateApiKeyStatus();
+          document.getElementById('apiKeyInput').value = '';
+          document.getElementById('apiConfigBox').classList.add('hidden');
+          showToast(res.hasKey ? '✅ API Key 已安全儲存' : '已清除 API Key');
+        })
+        .withFailureHandler(function (err) { alert('儲存失敗：' + err.message); })
+        .saveGeminiApiKey(key);
+    }
+
+    function handleImageUpload(event) {
+      var file = event.target.files[0];
+      var noteEl = document.getElementById('imagePreviewNote');
+      if (!file) {
+        compressedImageBase64 = '';
+        noteEl.classList.add('hidden');
+        return;
+      }
+
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var img = new Image();
+        img.onload = function () {
+          var maxW = 1200;
+          var w = img.width;
+          var h = img.height;
+          if (w > maxW) {
+            h = Math.round((h * maxW) / w);
+            w = maxW;
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          var dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          compressedImageBase64 = dataUrl.split(',')[1];
+          compressedImageMime = 'image/jpeg';
+          noteEl.textContent = '📷 已準備圖片（' + w + '×' + h + '），可直接點下方 AI 解析';
+          noteEl.classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function handleParseBatch() {
+      var alertBox = document.getElementById('batchAlert');
+      alertBox.classList.add('hidden');
+
+      var apiKey = (appData.apiKey || '').trim();
+      if (!apiKey) {
+        alertBox.textContent = '尚未設定 Gemini API Key，請先點上方「🔑 設定 API Key」完成設定。';
+        alertBox.classList.remove('hidden');
+        document.getElementById('apiConfigBox').classList.remove('hidden');
+        return;
+      }
+
+      var rawText = document.getElementById('batchText').value.trim();
+      if (!rawText && !compressedImageBase64) {
+        alertBox.textContent = '請貼上訂單文字或上傳收據／發票照片。';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+
+      var totalTwdOverride = Number(document.getElementById('batchTotalTwd').value) || 0;
+      var jpyRate = Number(document.getElementById('batchJpyRate').value) || 0.215;
+
+      var btn = document.getElementById('parseBtn');
+      btn.disabled = true;
+      btn.textContent = '✨ AI 正在辨識與比對試算表商品...';
+
+      var catalogList = appData.products.map(function (p) {
+        return '品名: "' + p.name + '" | 品類: "' + p.category + '" | 入庫倍數: ' + p.inMultiplier;
+      });
+
+      var promptLines = [
+        '你是一位家庭消耗品入庫助手。請解析使用者提供的採購訂單文字或收據圖片（可能來自 Amazon JP、大國藥妝、SUGI藥妝、蝦皮或日本實體店收據）。',
+        '請盡力將每個購買項目配對到下方「現有商品規格清單」中的完全一致的「品名」；若清單中完全找不到對應商品，請將 matchedProductName 設為 "" 並將 isNewProduct 設為 true。',
+        '請只回傳純 JSON 陣列（不要加 markdown 標記或額外說明文字），每個元素格式如下：',
+        '[{"rawName":"原始品名","matchedProductName":"完全符合現有清單的品名或空字串","isNewProduct":false,"qty":1,"currency":"JPY或TWD","subtotal":1200,"note":"備註或空字串"}]',
+        '注意：1. qty 請填購買的組數/件數（整數，不要自己先乘倍數）。2. subtotal 為該項目小計金額（數字）。3. 忽略運費與袋子等雜項。',
+        '現有商品規格清單：',
+        catalogList.join('\n'),
+        '使用者貼上的訂單文字：',
+        rawText || '(無文字，請直接辨識圖片)'
+      ];
+
+      var parts = [{ text: promptLines.join('\n') }];
+      if (compressedImageBase64) {
+        parts.push({
+          inlineData: {
+            mimeType: compressedImageMime,
+            data: compressedImageBase64
+          }
+        });
+      }
+
+      var requestBody = {
+        contents: [{ parts: parts }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json'
+        }
+      };
+
+      var models = await getActiveModels(apiKey);
+      var isQuotaError = false;
+      var lastErrorMsg = '';
+      var parsedOk = false;
+      var fence = String.fromCharCode(96, 96, 96);
+
+      for (var m = 0; m < models.length; m++) {
+        var model = models[m];
+        try {
+          var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
+          var res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody)
+          });
+
+          if (res.status === 200) {
+            var json = await res.json();
+            var cand = json.candidates && json.candidates[0];
+            var part0 = cand && cand.content && cand.content.parts && cand.content.parts[0];
+            var outText = (part0 && part0.text) ? part0.text : '[]';
+            outText = outText.split(fence + 'json').join('').split(fence).join('').trim();
+            var items = JSON.parse(outText);
+
+            var rawTwdList = items.map(function (it) {
+              var amt = Number(it.subtotal) || 0;
+              return String(it.currency).toUpperCase() === 'TWD' ? amt : amt * jpyRate;
+            });
+            var sumEstimatedTwd = rawTwdList.reduce(function (a, b) { return a + b; }, 0);
+
+            parsedBatchItems = items.map(function (it, idx) {
+              var finalTwd = Math.round(rawTwdList[idx]);
+              if (totalTwdOverride > 0 && sumEstimatedTwd > 0) {
+                finalTwd = Math.round((rawTwdList[idx] / sumEstimatedTwd) * totalTwdOverride);
+              } else if (totalTwdOverride > 0 && items.length > 0) {
+                finalTwd = Math.round(totalTwdOverride / items.length);
+              }
+              return {
+                rawName: String(it.rawName || ''),
+                matchedProductName: String(it.matchedProductName || ''),
+                isNewProduct: Boolean(it.isNewProduct || !it.matchedProductName),
+                qty: Math.max(1, Number(it.qty) || 1),
+                twdCost: finalTwd,
+                note: String(it.note || '')
+              };
+            });
+
+            renderBatchPreview();
+            showToast('✅ 解析完成（使用 ' + model + '）');
+            parsedOk = true;
+            break;
+          } else if (res.status === 429) {
+            isQuotaError = true;
+            lastErrorMsg = await res.text();
+          } else {
+            lastErrorMsg = 'HTTP ' + res.status + ': ' + (await res.text());
+          }
+        } catch (err) {
+          lastErrorMsg = err.message;
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = '✨ AI 解析採購明細';
+
+      if (!parsedOk) {
+        if (isQuotaError) {
+          alertBox.textContent = '⚠️ Gemini 免費算力額度已達上限（每分鐘或每日請求次數已滿）。請稍候約 1 分鐘再試，或暫時改用「快速登記 -> 新購入庫」手動輸入。';
+        } else {
+          alertBox.textContent = 'AI 解析失敗，請檢查 API Key 是否正確或稍後再試。（詳細：' + lastErrorMsg.slice(0, 120) + '）';
+        }
+        alertBox.classList.remove('hidden');
+      }
+    }
+
+    function renderBatchPreview() {
+      var card = document.getElementById('batchPreviewCard');
+      var listEl = document.getElementById('batchItemsList');
+      if (parsedBatchItems.length === 0) {
+        listEl.innerHTML = '<div style="color:#6B7280;">未辨識到任何商品項目</div>';
+        card.classList.remove('hidden');
+        return;
+      }
+
+      var optionsHtml = '<option value="">-- 略過或未建檔商品 --</option>' +
+        appData.products.map(function (p) {
+          return '<option value="' + p.name + '">' + p.name + ' (1組=' + p.inMultiplier + ')</option>';
+        }).join('');
+
+      listEl.innerHTML = parsedBatchItems.map(function (it, idx) {
+        var warnHtml = it.isNewProduct ? '<div style="font-size:12px;color:#B45309;margin-bottom:6px;">⚠️ 清單無完全相符品項，請手動指定或先至試算表建檔</div>' : '';
+        var checkedAttr = it.matchedProductName ? 'checked' : '';
+        return '<div class="batch-item ' + (it.isNewProduct ? 'new-prod' : '') + '">' +
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">' +
+            '<input type="checkbox" id="bcheck-' + idx + '" ' + checkedAttr + ' style="width:18px;height:18px;">' +
+            '<span style="font-size:13px;font-weight:600;">原始：' + it.rawName + '</span>' +
+          '</div>' +
+          warnHtml +
+          '<select id="bsel-' + idx + '" onchange="onBatchProdChange(' + idx + ')">' + optionsHtml + '</select>' +
+          '<div class="two-col" style="margin-top:8px;">' +
+            '<div><small style="color:#6B7280;">組數／件數</small><input type="number" id="bqty-' + idx + '" value="' + it.qty + '" min="1"></div>' +
+            '<div><small style="color:#6B7280;">台幣成本 (TWD)</small><input type="number" id="bcost-' + idx + '" value="' + it.twdCost + '" min="0"></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      parsedBatchItems.forEach(function (it, idx) {
+        document.getElementById('bsel-' + idx).value = it.matchedProductName || '';
+      });
+
+      card.classList.remove('hidden');
+    }
+
+    function onBatchProdChange(idx) {
+      var val = document.getElementById('bsel-' + idx).value;
+      document.getElementById('bcheck-' + idx).checked = Boolean(val);
+    }
+
+    function handleConfirmBatch() {
+      var toSubmit = [];
+      parsedBatchItems.forEach(function (it, idx) {
+        var checked = document.getElementById('bcheck-' + idx).checked;
+        var prodName = document.getElementById('bsel-' + idx).value;
+        if (checked && prodName) {
+          toSubmit.push({
+            productName: prodName,
+            qty: document.getElementById('bqty-' + idx).value,
+            twdCost: document.getElementById('bcost-' + idx).value,
+            note: it.note || ''
+          });
+        }
+      });
+
+      if (toSubmit.length === 0) {
+        alert('請至少勾選一項已對應的商品');
+        return;
+      }
+
+      var btn = document.getElementById('batchConfirmBtn');
+      btn.disabled = true;
+      btn.textContent = '批次寫入試算表中...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          appData = res.data;
+          filterProducts();
+          renderStatusList();
+          renderLogs();
+          document.getElementById('batchText').value = '';
+          document.getElementById('batchImage').value = '';
+          document.getElementById('imagePreviewNote').classList.add('hidden');
+          document.getElementById('batchTotalTwd').value = '';
+          document.getElementById('batchPreviewCard').classList.add('hidden');
+          compressedImageBase64 = '';
+          parsedBatchItems = [];
+          btn.disabled = false;
+          btn.textContent = '✅ 確認全部寫入試算表';
+          showToast('✅ 已成功批次入庫 ' + res.insertedCount + ' 筆資料！');
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = '✅ 確認全部寫入試算表';
+          alert('寫入失敗：' + err.message);
+        })
+        .submitBatchStockIn({
+          items: toSubmit,
+          dateStr: document.getElementById('batchDate').value,
+          globalNote: document.getElementById('batchGlobalNote').value
+        });
+    }
+
+    function populateCategories() {
+      var sel = document.getElementById('categoryFilter');
+      var prev = sel.value;
+      sel.innerHTML = '<option value="">全部品類</option>';
+      appData.categories.forEach(function (c) {
+        var opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = '[' + c.group + '] ' + c.name;
+        sel.appendChild(opt);
+      });
+      sel.value = prev;
+    }
+
+    function onCategoryChange() { filterProducts(); }
+
+    function filterProducts() {
+      var keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      var cat = document.getElementById('categoryFilter').value;
+      var sel = document.getElementById('productSelect');
+      sel.innerHTML = '';
+
+      var filtered = appData.products.filter(function (p) {
+        var matchCat = !cat || p.category === cat;
+        var matchKey = !keyword || p.name.toLowerCase().indexOf(keyword) !== -1 || p.category.toLowerCase().indexOf(keyword) !== -1;
+        return matchCat && matchKey;
+      });
+
+      filtered.forEach(function (p) {
+        var opt = document.createElement('option');
+        opt.value = p.name;
+        var inUse = appData.inUseMap[p.name] ? ' (使用中)' : '';
+        opt.textContent = p.name + ' [剩 ' + p.currentStock + ']' + inUse;
+        sel.appendChild(opt);
+      });
+
+      onProductChange();
+    }
+
+    function onProductChange() {
+      var pName = document.getElementById('productSelect').value;
+      var prod = appData.products.find(function (p) { return p.name === pName; });
+      var infoEl = document.getElementById('productInfo');
+
+      if (!prod) {
+        infoEl.classList.add('hidden');
+        return;
+      }
+
+      var inUseDate = appData.inUseMap[prod.name];
+      infoEl.innerHTML = '<span>品類：<strong>' + prod.category + '</strong>｜未拆封：<strong>' + prod.currentStock + '</strong></span>' +
+        '<span>' + (inUseDate ? '使用中（自 ' + inUseDate + '）' : '目前無使用中紀錄') + '</span>';
+      infoEl.classList.remove('hidden');
+
+      var nextSel = document.getElementById('nextProductSelect');
+      nextSel.innerHTML = '';
+      appData.products
+        .filter(function (p) { return p.category === prod.category; })
+        .forEach(function (p) {
+          var opt = document.createElement('option');
+          opt.value = p.name;
+          opt.textContent = p.name + ' [剩 ' + p.currentStock + ']';
+          nextSel.appendChild(opt);
+        });
+      nextSel.value = prod.name;
+      updateQtyHint();
+    }
+
+    function updateQtyHint() {
+      var pName = document.getElementById('productSelect').value;
+      var prod = appData.products.find(function (p) { return p.name === pName; });
+      var qty = Number(document.getElementById('qtyInput').value) || 1;
+      var hint = document.getElementById('qtyHint');
+
+      if (currentAction === '新購入庫' && prod && prod.inMultiplier > 1) {
+        hint.textContent = '此商品為多入組（1 組 = ' + prod.inMultiplier + ' 件），將自動入庫 ' + (qty * prod.inMultiplier) + ' 件';
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+      }
+    }
+
+    function setAction(action, btn) {
+      currentAction = action;
+      document.querySelectorAll('.action-btn').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+
+      document.getElementById('nextProductGroup').classList.toggle('hidden', action !== '用完並開新');
+      document.getElementById('costGroup').classList.toggle('hidden', action !== '新購入庫');
+      document.getElementById('qtyGroup').classList.toggle('hidden', action === '用完並開新');
+      document.getElementById('excludeGroup').classList.toggle('hidden', action === '新購入庫' || action === '開封使用');
+      document.getElementById('qtyLabel').textContent = action === '新購入庫' ? '購入組數／件數' : '件數';
+
+      updateQtyHint();
+    }
+
+    function handleSubmit() {
+      var productName = document.getElementById('productSelect').value;
+      if (!productName) { alert('請先選擇商品'); return; }
+
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '寫入試算表中...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          appData = res.data;
+          filterProducts();
+          renderStatusList();
+          renderLogs();
+          document.getElementById('qtyInput').value = 1;
+          document.getElementById('costInput').value = '';
+          document.getElementById('excludeCheck').checked = false;
+          document.getElementById('noteInput').value = '';
+          btn.disabled = false;
+          btn.textContent = '送出紀錄';
+          showToast('✅ 已成功寫入紀錄並更新消耗估算！');
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = '送出紀錄';
+          alert('寫入失敗：' + err.message);
+        })
+        .submitAction({
+          actionType: currentAction,
+          productName: productName,
+          nextProductName: document.getElementById('nextProductSelect').value || productName,
+          dateStr: document.getElementById('dateInput').value,
+          qty: document.getElementById('qtyInput').value,
+          cost: document.getElementById('costInput').value,
+          excludeAvg: document.getElementById('excludeCheck').checked,
+          note: document.getElementById('noteInput').value
+        });
+    }
+
+    function setStatusFilter(filter, btn) {
+      currentStatusFilter = filter;
+      document.querySelectorAll('.filter-chip').forEach(function (c) { c.classList.remove('active'); });
+      btn.classList.add('active');
+      renderStatusList();
+    }
+
+    function renderStatusList() {
+      var container = document.getElementById('statusList');
+      var orderWeight = function (s) {
+        return s.indexOf('🔴') !== -1 ? 1 : s.indexOf('🟡') !== -1 ? 2 : s.indexOf('🟢') !== -1 ? 3 : 4;
+      };
+
+      var sorted = appData.categories.slice()
+        .filter(function (c) {
+          if (currentStatusFilter === 'RED') return c.status.indexOf('🔴') !== -1;
+          if (currentStatusFilter === 'YELLOW') return c.status.indexOf('🟡') !== -1;
+          if (currentStatusFilter === 'GREEN') return c.status.indexOf('🟢') !== -1;
+          return true;
+        })
+        .sort(function (a, b) { return orderWeight(a.status) - orderWeight(b.status); });
+
+      if (sorted.length === 0) {
+        container.innerHTML = '<div class="card" style="text-align:center;color:#6B7280;">沒有符合條件的品類</div>';
+        return;
+      }
+
+      container.innerHTML = sorted.map(function (c) {
+        var bgClass = c.status.indexOf('🔴') !== -1 ? 'bg-red' : c.status.indexOf('🟡') !== -1 ? 'bg-yellow' : c.status.indexOf('🟢') !== -1 ? 'bg-green' : 'bg-gray';
+        var daysText = c.estDays === '-' ? '' : '｜預估剩 ' + c.estDays + ' 天';
+        var linkProd = appData.products.find(function (p) { return p.category === c.name && p.url; });
+        var linkHtml = linkProd ? '<a class="buy-link" href="' + linkProd.url + '" target="_blank">🔗 前往比價</a>' : '';
+
+        return '<div class="status-item ' + bgClass + '">' +
+          '<div>' +
+            '<div class="status-title">' + c.status + ' ' + c.name + '</div>' +
+            '<div class="status-meta">未拆封：' + c.stockCount + ' 件（共 ' + c.stockTotal + ' ' + c.unit + '）' + daysText + '</div>' +
+            linkHtml +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderLogs() {
+      var container = document.getElementById('logsList');
+      if (appData.recentLogs.length === 0) {
+        container.innerHTML = '<div style="color:#6B7280;">尚無紀錄</div>';
+        return;
+      }
+      container.innerHTML = appData.recentLogs.map(function (l) {
+        var costText = l.cost ? ' ｜ NT$' + l.cost : '';
+        var noteText = l.note ? ' ｜ ' + l.note : '';
+        return '<div class="log-item">' +
+          '<div><strong>[' + l.action + ']</strong> ' + l.product + ' × ' + l.qty + '</div>' +
+          '<div style="font-size:12px;color:#6B7280;margin-top:2px;">' + (l.date || '無日期') + ' ｜ ' + l.category + costText + noteText + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function switchTab(tab, btn) {
+      ['form', 'batch', 'status', 'logs'].forEach(function (t) {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>
