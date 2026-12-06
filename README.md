@@ -1,6 +1,15 @@
 # family-consumables-tracker
 Zero-cost family consumables inventory &amp; budget tracker using Google Sheets, Apps Script &amp; Gemini AI
 
+<img width="300" alt="手機操作介面截圖_快速登記" src="https://github.com/user-attachments/assets/9a4be93c-11d8-4607-8bed-2b703fa1a206" />
+
+<img width="300" alt="手機操作介面截圖_批次入庫" src="https://github.com/user-attachments/assets/7b4f6c47-df3a-4848-abd2-b7fece05da1b" />
+
+<img width="300" alt="手機操作介面截圖_庫存燈號" src="https://github.com/user-attachments/assets/453381b3-b269-4c67-adec-6440bd8d80cb" />
+
+<img width="300" alt="手機操作介面截圖_最近紀錄" src="https://github.com/user-attachments/assets/ea083ac5-4b60-4d4a-baa2-838b09d469b2" />
+
+
 🧴 家庭消耗品管理系統（Google 試算表 ＋ 手機網頁 ＋ Gemini AI 批次入庫）
 一套完全零月費、免天天記帳、資料 100% 留在自己 Google 雲端的個人／家庭消耗品庫存與預算管理系統。
 針對「生活清潔用品、臉部身體保養品、保健食品與飲品」設計，解決網購囤貨族最常碰到的痛點：「以為還有結果沒了」、「特價時不小心重複買太多」、以及**「本品配大小補充包、多入組、換品牌試用很難算庫存」**。
