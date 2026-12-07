@@ -1,124 +1,74 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>條碼掃描器 - 家庭消耗品管理</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>消耗品條碼掃描器</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: #111827; color: #fff; padding: 16px; }
-    .box { max-width: 480px; margin: 0 auto; }
-    h2 { margin: 0 0 12px 0; font-size: 18px; text-align: center; }
-    #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; }
-    .status { margin-top: 12px; padding: 12px; border-radius: 10px; background: #1F2937; font-size: 14px; text-align: center; }
-    .card { margin-top: 14px; padding: 14px; border-radius: 12px; background: #1F2937; }
-    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #374151; background: #111827; color: #fff; font-size: 15px; margin-top: 6px; }
-    button { width: 100%; margin-top: 10px; padding: 12px; border: none; border-radius: 8px; background: #0F6B57; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
-    .hidden { display: none; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; padding: 20px; background: #f5f7fa; text-align: center; }
+    h2 { margin: 8px 0 12px; font-size: 18px; color: #1f2937; }
+    #reader { width: 100%; max-width: 420px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #000; }
+    #status { margin-top: 14px; font-size: 15px; font-weight: 600; color: #2563eb; min-height: 24px; }
+    .hint { margin-top: 8px; font-size: 13px; color: #6b7280; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>📷 掃描商品條碼</h2>
-    <div id="reader"></div>
-    <div id="scanStatus" class="status">正在啟動相機...</div>
-
-    <div id="urlSetupBox" class="card hidden">
-      <div style="font-size:13px;color:#FBBF24;">尚未設定系統跳轉網址（請貼上你的 Apps Script 網頁網址）：</div>
-      <input type="text" id="manualReturnUrl" placeholder="https://script.google.com/macros/s/.../exec">
-      <button onclick="saveManualReturnUrl()">儲存系統網址</button>
-    </div>
-
-    <div class="card">
-      <div style="font-size:13px;color:#9CA3AF;">條碼模糊或無法對焦時，也可手動輸入號碼：</div>
-      <input type="text" id="manualBarcode" placeholder="輸入 8 碼或 13 碼條碼數字">
-      <button onclick="submitManualBarcode()" style="background:#374151;">送出條碼</button>
-      <div style="font-size:11px;color:#6B7280;margin-top:8px;word-break:break-all;">跳轉目標：<span id="savedUrlText">尚未設定</span></div>
-    </div>
-  </div>
+  <h2>📷 請將商品條碼對準框內</h2>
+  <div id="reader"></div>
+  <div id="status">啟動相機中...</div>
+  <div class="hint">連續辨識 3 次一致後會自動跳回庫存系統</div>
 
   <script>
-    var returnUrl = '';
-    var html5QrCode = null;
-    var hasNavigated = false;
+    // 👇 請保留你原本的 Apps Script 正式部署網址 (/exec 結尾)
+    const GAS_URL = '請換成你的_Apps_Script_正式網址';
 
-    window.onload = function () {
-      var params = new URLSearchParams(window.location.search);
-      var r = params.get('returnUrl');
-      if (r) {
-        localStorage.setItem('gas_return_url', r);
-        returnUrl = r;
+    let lastCode = '';
+    let matchCount = 0;
+    let isRedirecting = false;
+
+    const formats = [
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128
+    ];
+
+    const html5QrCode = new Html5Qrcode('reader', { formatsToSupport: formats });
+
+    function onScanSuccess(decodedText) {
+      if (isRedirecting) return;
+      const code = String(decodedText || '').trim();
+      if (!code) return;
+
+      if (code === lastCode) {
+        matchCount++;
       } else {
-        returnUrl = localStorage.getItem('gas_return_url') || '';
+        lastCode = code;
+        matchCount = 1;
       }
-      if (!returnUrl) {
-        document.getElementById('urlSetupBox').classList.remove('hidden');
-      } else {
-        document.getElementById('savedUrlText').textContent = returnUrl;
-      }
-      startCamera();
-    };
 
-    function saveManualReturnUrl() {
-      var u = document.getElementById('manualReturnUrl').value.trim();
-      if (!u) return;
-      localStorage.setItem('gas_return_url', u);
-      returnUrl = u;
-      document.getElementById('savedUrlText').textContent = u;
-      document.getElementById('urlSetupBox').classList.add('hidden');
-    }
+      document.getElementById('status').innerText = '讀取中：' + code + '（確認 ' + matchCount + '/3）';
 
-    function onBarcodeDetected(code) {
-      if (hasNavigated) return;
-      var clean = String(code || '').trim();
-      if (!clean) return;
-      if (!returnUrl) {
-        alert('請先設定你的 Apps Script 網頁網址');
-        document.getElementById('urlSetupBox').classList.remove('hidden');
-        return;
-      }
-      hasNavigated = true;
-      if (navigator.vibrate) navigator.vibrate(100);
-      document.getElementById('scanStatus').textContent = '✅ 掃描成功：' + clean + '，跳轉回系統中...';
-      if (html5QrCode) {
-        html5QrCode.stop().catch(function () {});
-      }
-      var sep = returnUrl.indexOf('?') !== -1 ? '&' : '?';
-      window.location.href = returnUrl + sep + 'barcode=' + encodeURIComponent(clean);
-    }
-
-    function startCamera() {
-      if (typeof Html5Qrcode === 'undefined') {
-        document.getElementById('scanStatus').textContent = '⚠️ 掃碼元件載入失敗，請檢查網路';
-        return;
-      }
-      html5QrCode = new Html5Qrcode('reader');
-      var config = {
-        fps: 12,
-        qrbox: { width: 260, height: 150 },
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E,
-          Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.QR_CODE
-        ]
-      };
-      html5QrCode.start({ facingMode: 'environment' }, config, onBarcodeDetected, function () {})
-        .then(function () {
-          document.getElementById('scanStatus').textContent = '📷 請將商品條碼對準框內...';
-        })
-        .catch(function (err) {
-          document.getElementById('scanStatus').textContent = '⚠️ 無法開啟相機（請確認已允許相機權限）：' + err;
+      if (matchCount >= 3) {
+        isRedirecting = true;
+        document.getElementById('status').innerText = '✅ 確認條碼：' + code + '，跳轉中...';
+        html5QrCode.stop().catch(function() {}).finally(function() {
+          window.location.href = GAS_URL + '?barcode=' + encodeURIComponent(code);
         });
+      }
     }
 
-    function submitManualBarcode() {
-      var val = document.getElementById('manualBarcode').value.trim();
-      if (val) onBarcodeDetected(val);
-    }
+    html5QrCode.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 260, height: 140 } },
+      onScanSuccess
+    ).then(function() {
+      document.getElementById('status').innerText = '請對準條碼（保持約 15～20 公分距離）';
+    }).catch(function(err) {
+      document.getElementById('status').innerText = '無法開啟相機：' + err;
+    });
   </script>
 </body>
 </html>
