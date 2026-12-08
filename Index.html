@@ -13,7 +13,6 @@
       --muted: #6B7280;
       --border: #E5E7EB;
       --red-bg: #FCE8E6;
-      --red-text: #B91C1C;
       --yellow-bg: #FEF7E0;
       --green-bg: #E6F4EA;
     }
@@ -23,7 +22,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 72px;
+      padding-bottom: 76px;
     }
     header {
       background: var(--primary);
@@ -38,6 +37,7 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.1);
     }
     header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .header-actions { display: flex; gap: 8px; }
     .refresh-btn {
       background: rgba(255,255,255,0.2);
       border: none;
@@ -55,25 +55,102 @@
       margin-bottom: 14px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
+    .expiry-card {
+      background: #FFF7ED;
+      border: 1px solid #FDBA74;
+    }
+    .expiry-mini-banner {
+      background: #FFF7ED;
+      border: 1px solid #FDBA74;
+      color: #9A3412;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .expiry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #FED7AA;
+      font-size: 13px;
+    }
+    .expiry-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .scrap-mini-btn {
+      white-space: nowrap;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid #DC2626;
+      background: #fff;
+      color: #DC2626;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .api-saved-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #F3F4F6;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+    .mini-link-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .barcode-banner {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .barcode-banner.matched { background: #E6F4EA; color: #0F6B57; border: 1px solid #A7F3D0; }
+    .barcode-banner.unmatched { background: #FEF7E0; color: #92400E; border: 1px solid #FDE68A; }
+    .unmatched-box {
+      background: #FFFBEB;
+      border: 1px dashed #F59E0B;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
     .action-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .action-btn {
-      padding: 14px 10px;
+      padding: 12px 8px;
       border: 2px solid var(--border);
       background: #fff;
       border-radius: 12px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       color: var(--text);
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
+      transition: all 0.15s;
     }
     .action-btn.active {
       border-color: var(--primary);
@@ -89,17 +166,17 @@
       margin-bottom: 6px;
       margin-top: 12px;
     }
-    select, input[type="text"], input[type="date"], input[type="number"], input[type="password"], textarea {
+    select, input[type="text"], input[type="password"], input[type="date"], input[type="number"], textarea {
       width: 100%;
-      padding: 12px;
+      padding: 11px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
-      font-size: 16px;
+      font-size: 15px;
       background: #fff;
       color: var(--text);
       font-family: inherit;
     }
-    textarea { min-height: 110px; resize: vertical; font-size: 14px; }
+    textarea { min-height: 92px; resize: vertical; }
     .info-pill {
       margin-top: 8px;
       padding: 8px 12px;
@@ -111,15 +188,6 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 6px;
-    }
-    .alert-box {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 10px;
-      background: var(--red-bg);
-      color: var(--red-text);
-      font-size: 13px;
-      line-height: 1.5;
     }
     .submit-btn {
       width: 100%;
@@ -133,16 +201,19 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .secondary-btn {
-      padding: 8px 12px;
-      background: #F3F4F6;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 13px;
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
       cursor: pointer;
     }
+    .submit-btn:disabled, .secondary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .checkbox-row {
       display: flex;
       align-items: center;
@@ -151,7 +222,45 @@
       font-size: 14px;
     }
     .checkbox-row input { width: 18px; height: 18px; }
-    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .thumb-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .thumb-item {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .thumb-item img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb-remove {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.65);
+      color: #fff;
+      font-size: 12px;
+      line-height: 20px;
+      padding: 0;
+      cursor: pointer;
+    }
+    .batch-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #F9FAFB;
+    }
+    .batch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .batch-grid small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
     .filter-bar {
       display: flex;
       gap: 8px;
@@ -177,22 +286,32 @@
       padding: 12px 14px;
       border-radius: 12px;
       margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
       border: 1px solid rgba(0,0,0,0.05);
+      cursor: pointer;
     }
     .bg-red { background: var(--red-bg); }
     .bg-yellow { background: var(--yellow-bg); }
     .bg-green { background: var(--green-bg); }
     .bg-gray { background: #F3F4F6; }
-    .status-title { font-weight: 600; font-size: 15px; }
+    .status-title { font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .status-meta { font-size: 12px; color: #4B5563; margin-top: 3px; }
+    .sku-drawer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(0,0,0,0.12);
+    }
+    .sku-row {
+      background: rgba(255,255,255,0.72);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
     .buy-link {
       display: inline-block;
-      margin-top: 6px;
-      padding: 4px 10px;
+      margin-top: 4px;
+      margin-right: 4px;
+      padding: 4px 8px;
       background: #fff;
       border-radius: 6px;
       font-size: 12px;
@@ -201,14 +320,6 @@
       font-weight: 600;
       border: 1px solid var(--primary);
     }
-    .batch-item {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #FAFAFA;
-    }
-    .batch-item.new-prod { border-color: #F59E0B; background: #FFFBEB; }
     .log-item {
       padding: 10px 0;
       border-bottom: 1px solid var(--border);
@@ -227,7 +338,7 @@
     }
     .nav-btn {
       flex: 1;
-      padding: 12px 0;
+      padding: 10px 0;
       border: none;
       background: none;
       font-size: 12px;
@@ -249,20 +360,35 @@
       font-size: 14px;
       z-index: 50;
       box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
   <header>
     <h1>🧴 消耗品管理</h1>
-    <button class="refresh-btn" onclick="loadData()">重新整理</button>
+    <div class="header-actions">
+      <button type="button" class="refresh-btn" onclick="openScanner()">📷 掃碼</button>
+      <button type="button" class="refresh-btn" onclick="loadData()">🔄 同步</button>
+    </div>
   </header>
 
   <div id="toast" class="toast hidden"></div>
 
   <div class="container">
+    <!-- 分頁 1：快速登記 -->
     <div id="tab-form">
+      <div id="expiryMiniBanner" class="expiry-mini-banner hidden" onclick="switchTab('status', document.getElementById('nav-status'))"></div>
+
       <div class="card">
+        <div id="barcodeBanner" class="barcode-banner hidden"></div>
+
+        <div id="unmatchedBarcodeBox" class="unmatched-box hidden">
+          <label for="unmatchedBarcodeInput" style="margin-top:0;">掃描到的條碼（若數字有誤可直接修改）</label>
+          <input type="text" id="unmatchedBarcodeInput">
+          <button type="button" id="bindOnlyBtn" class="secondary-btn" onclick="handleBindBarcodeOnly()">📌 僅綁定條碼至所選商品（不異動庫存）</button>
+        </div>
+
         <div class="action-grid">
           <button type="button" class="action-btn active" onclick="setAction('用完並開新', this)">
             <span>🔄 用完並開新</span>
@@ -279,6 +405,14 @@
           <button type="button" class="action-btn" onclick="setAction('新購入庫', this)">
             <span>🛒 新購入庫</span>
             <small>補貨＋記錄花費</small>
+          </button>
+          <button type="button" class="action-btn" onclick="setAction('送出', this)">
+            <span>🎁 送出</span>
+            <small>轉贈親友扣庫存</small>
+          </button>
+          <button type="button" class="action-btn" onclick="setAction('報廢', this)">
+            <span>🗑️ 報廢</span>
+            <small>過期／變質丟棄</small>
           </button>
         </div>
 
@@ -314,6 +448,11 @@
           <input type="number" id="costInput" placeholder="例如：350" min="0">
         </div>
 
+        <div id="expiryGroup" class="hidden">
+          <label for="expiryDateInput">明確過期日（選填，未填則依預設效期推算）</label>
+          <input type="date" id="expiryDateInput">
+        </div>
+
         <div id="excludeGroup" class="checkbox-row">
           <input type="checkbox" id="excludeCheck">
           <label for="excludeCheck" style="margin:0; color:#374151; font-weight:400;">異常消耗（打翻／長期借用，不計入平均）</label>
@@ -326,464 +465,381 @@
       </div>
     </div>
 
+    <!-- 分頁 2：AI 批次入庫 -->
     <div id="tab-batch" class="hidden">
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="font-size:15px;">✨ 訂單／收據 AI 批次入庫</strong>
-          <button type="button" class="secondary-btn" onclick="toggleApiConfig()">🔑 <span id="apiKeyStatusText">設定 API Key</span></button>
+        <h3 style="margin:0 0 6px; font-size:16px;">🤖 AI 批次入庫（支援多張發票／長收據）</h3>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+          可一次多選蝦皮發票截圖，或分段拍攝日本長收據，AI 會自動合併並去除重疊品項。
         </div>
 
-        <div id="apiConfigBox" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-          <label for="apiKeyInput" style="margin-top:0;">Gemini API Key（僅存於你的試算表後端）</label>
-          <div style="display:flex;gap:8px;">
-            <input type="password" id="apiKeyInput" placeholder="貼上 AIza... 開頭的金鑰">
-            <button type="button" class="secondary-btn" onclick="saveApiKey()">儲存</button>
-          </div>
+        <div id="apiKeySavedBox" class="api-saved-bar hidden">
+          <span>🔑 已設定 Gemini API Key（本機儲存）</span>
+          <button type="button" class="mini-link-btn" onclick="updateApiKeyUI(true)">更改</button>
         </div>
-
-        <label for="batchText">方式 1：貼上訂單明細文字（Amazon JP / 大國 / SUGI / 蝦皮）</label>
-        <textarea id="batchText" placeholder="把複製的購買品項與價格直接貼在這裡..."></textarea>
-
-        <label for="batchImage">方式 2：拍照或上傳收據／電子發票截圖</label>
-        <input type="file" id="batchImage" accept="image/*" onchange="handleImageUpload(event)">
-        <div id="imagePreviewNote" class="info-pill hidden"></div>
-
-        <div class="two-col">
-          <div>
-            <label for="batchTotalTwd">實付台幣總額 (選填)</label>
-            <input type="number" id="batchTotalTwd" placeholder="自動按比例分攤">
-          </div>
-          <div>
-            <label for="batchJpyRate">日幣匯率 (預設 0.215)</label>
-            <input type="number" id="batchJpyRate" value="0.215" step="0.001">
+        <div id="apiKeyEditBox">
+          <label for="geminiApiKey" style="margin-top:4px;">Gemini API Key（僅存於本機瀏覽器）</label>
+          <div style="display:flex; gap:8px;">
+            <input type="password" id="geminiApiKey" placeholder="AIza...">
+            <button type="button" class="mini-link-btn" style="white-space:nowrap; padding:0 14px;" onclick="saveApiKey()">儲存</button>
           </div>
         </div>
 
-        <div id="batchAlert" class="alert-box hidden"></div>
+        <label for="aiImageInput">上傳發票／收據照片（最多 8 張，可分次補選）</label>
+        <input type="file" id="aiImageInput" accept="image/*" multiple onchange="handleMultiImages(this)">
+        <div id="aiImagePreviewList" class="thumb-list"></div>
+        <button type="button" id="clearImagesBtn" class="hidden" onclick="clearAllAiImages()" style="margin-top:8px; font-size:12px; padding:4px 10px; border:1px solid #d1d5db; border-radius:6px; background:#fff; cursor:pointer;">🗑️ 清空所有照片</button>
 
-        <button type="button" id="parseBtn" class="submit-btn" onclick="handleParseBatch()">✨ AI 解析採購明細</button>
-      </div>
+        <label for="aiTextInput">或貼上訂單明細文字（選填）</label>
+        <textarea id="aiTextInput" placeholder="例如：蝦皮訂單明細、Amazon 訂單文字..."></textarea>
 
-      <div id="batchPreviewCard" class="card hidden">
-        <strong style="font-size:15px;">請確認待入庫清單（可微調數量與金額）</strong>
-        <div class="two-col" style="margin-bottom:12px;">
-          <div>
-            <label for="batchDate">入庫日期</label>
-            <input type="date" id="batchDate">
-          </div>
-          <div>
-            <label for="batchGlobalNote">整單備註 (選填)</label>
-            <input type="text" id="batchGlobalNote" placeholder="例如：Amazon JP">
-          </div>
-        </div>
-        <div id="batchItemsList"></div>
-        <button type="button" id="batchConfirmBtn" class="submit-btn" onclick="handleConfirmBatch()">✅ 確認全部寫入試算表</button>
+        <button type="button" id="aiParseBtn" class="submit-btn" onclick="runAiParse()">✨ 開始 AI 解析</button>
+        <div id="aiProgress" class="info-pill hidden" style="margin-top:10px;"></div>
+
+        <div id="batchPreviewArea"></div>
       </div>
     </div>
 
+    <!-- 分頁 3：庫存燈號 -->
     <div id="tab-status" class="hidden">
+      <div id="expiryAlertCard" class="card"></div>
       <div class="filter-bar">
-        <button class="filter-chip active" onclick="setStatusFilter('ALL', this)">全部</button>
-        <button class="filter-chip" onclick="setStatusFilter('RED', this)">🔴 急需補貨</button>
-        <button class="filter-chip" onclick="setStatusFilter('YELLOW', this)">🟡 準備比價</button>
-        <button class="filter-chip" onclick="setStatusFilter('GREEN', this)">🟢 庫存充足</button>
+        <button type="button" class="filter-chip active" onclick="setStatusFilter('ALL', this)">全部</button>
+        <button type="button" class="filter-chip" onclick="setStatusFilter('RED', this)">🔴 急需補貨</button>
+        <button type="button" class="filter-chip" onclick="setStatusFilter('YELLOW', this)">🟡 準備比價</button>
+        <button type="button" class="filter-chip" onclick="setStatusFilter('GREEN', this)">🟢 庫存充足</button>
+        <button type="button" class="filter-chip" onclick="setStatusFilter('BUY', this)">⚪ 隨用隨買</button>
       </div>
       <div id="statusList"></div>
     </div>
 
+    <!-- 分頁 4：最近紀錄 -->
     <div id="tab-logs" class="hidden">
       <div class="card" id="logsList">載入中...</div>
     </div>
   </div>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" onclick="switchTab('form', this)">📝 快速登記</button>
-    <button class="nav-btn" onclick="switchTab('batch', this)">📋 批次入庫</button>
-    <button class="nav-btn" onclick="switchTab('status', this)">🚦 庫存燈號</button>
-    <button class="nav-btn" onclick="switchTab('logs', this)">🕒 最近紀錄</button>
+    <button type="button" id="nav-form" class="nav-btn active" onclick="switchTab('form', this)">📝 快速登記</button>
+    <button type="button" id="nav-batch" class="nav-btn" onclick="switchTab('batch', this)">🤖 AI入庫</button>
+    <button type="button" id="nav-status" class="nav-btn" onclick="switchTab('status', this)">🚦 庫存燈號</button>
+    <button type="button" id="nav-logs" class="nav-btn" onclick="switchTab('logs', this)">🕒 最近紀錄</button>
   </nav>
 
   <script>
-    var appData = { hasApiKey: false, apiKey: '', categories: [], products: [], inUseMap: {}, recentLogs: [] };
+    var SCANNER_URL = '請換成你的_GitHub_Pages_scanner.html_網址';
+
+    var appData = { categories: [], products: [], inUseMap: {}, recentLogs: [], expiryAlerts: [] };
     var currentAction = '用完並開新';
     var currentStatusFilter = 'ALL';
-    var compressedImageBase64 = '';
-    var compressedImageMime = 'image/jpeg';
+    var aiSelectedImages = [];
     var parsedBatchItems = [];
+    var expandedCategories = {};
 
-    var cachedModels = null;
-
-async function getActiveModels(apiKey) {
-  if (cachedModels && cachedModels.length > 0) return cachedModels;
-  var fallback = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-  try {
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey);
-    var res = await fetch(url);
-    if (res.status !== 200) return fallback;
-    var data = await res.json();
-    var list = (data.models || []).filter(function (m) {
-      var name = (m.name || '').replace('models/', '');
-      var methods = m.supportedGenerationMethods || [];
-      var canGenerate = methods.indexOf('generateContent') !== -1;
-      var isGemini = name.indexOf('gemini-') === 0;
-      var isExcluded = /tts|image|live|embedding|transcribe|robotics|computer-use|carbon|argon|neon/i.test(name);
-      return canGenerate && isGemini && !isExcluded;
-    }).map(function (m) {
-      return m.name.replace('models/', '');
-    });
-
-    if (list.length === 0) return fallback;
-
-    list.sort(function (a, b) {
-      var score = function (name) {
-        var s = 0;
-        if (name.indexOf('hydrogen') !== -1 || name.indexOf('flash') !== -1) s += 100;
-        if (name.indexOf('lite') !== -1) s -= 5; // 主力模型優先確保日文收據辨識率，Lite 緊隨其後作高配額備援
-        if (name.indexOf('pro') !== -1) s -= 50;
-        if (name.indexOf('preview') !== -1 || name.indexOf('exp') !== -1) s -= 30;
-        var match = name.match(/gemini-(\d+(?:\.\d+)?)/);
-        if (match) s += parseFloat(match[1]) * 10;
-        return s;
-      };
-      return score(b) - score(a);
-    });
-
-    cachedModels = list.slice(0, 5);
-    return cachedModels;
-  } catch (e) {
-    return fallback;
-  }
-}
-
-    window.onload = function () {
+    function getTodayStr() {
       var today = new Date();
       var yyyy = today.getFullYear();
       var mm = String(today.getMonth() + 1).padStart(2, '0');
       var dd = String(today.getDate()).padStart(2, '0');
-      var todayStr = yyyy + '-' + mm + '-' + dd;
-      document.getElementById('dateInput').value = todayStr;
-      document.getElementById('batchDate').value = todayStr;
+      return yyyy + '-' + mm + '-' + dd;
+    }
+
+    function addMonthsStr(dateStr, months) {
+      if (!dateStr || !months) return '';
+      var parts = String(dateStr).split('-');
+      if (parts.length !== 3) return '';
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1 + Number(months), Number(parts[2]));
+      var yyyy = d.getFullYear();
+      var mm = String(d.getMonth() + 1).padStart(2, '0');
+      var dd = String(d.getDate()).padStart(2, '0');
+      return yyyy + '-' + mm + '-' + dd;
+    }
+
+    function diffDaysFromToday(dateStr) {
+      if (!dateStr) return null;
+      var parts = String(dateStr).split('-');
+      if (parts.length !== 3) return null;
+      var target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      var now = new Date();
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.round((target.getTime() - today.getTime()) / 86400000);
+    }
+
+    window.onload = function() {
+      document.getElementById('dateInput').value = getTodayStr();
+      var savedKey = localStorage.getItem('gemini_api_key') || '';
+      if (savedKey) document.getElementById('geminiApiKey').value = savedKey;
+      updateApiKeyUI(false);
       loadData();
     };
+
+    function updateApiKeyUI(forceEdit) {
+      var key = localStorage.getItem('gemini_api_key') || '';
+      var viewBox = document.getElementById('apiKeySavedBox');
+      var editBox = document.getElementById('apiKeyEditBox');
+      if (key && !forceEdit) {
+        viewBox.classList.remove('hidden');
+        editBox.classList.add('hidden');
+      } else {
+        viewBox.classList.add('hidden');
+        editBox.classList.remove('hidden');
+      }
+    }
+
+    function saveApiKey() {
+      var key = document.getElementById('geminiApiKey').value.trim();
+      if (!key) { alert('請輸入有效的 Gemini API Key'); return; }
+      localStorage.setItem('gemini_api_key', key);
+      updateApiKeyUI(false);
+      showToast('🔑 API Key 已儲存並收合');
+    }
 
     function showToast(msg) {
       var t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(function () { t.classList.add('hidden'); }, 3000);
+      setTimeout(function() { t.classList.add('hidden'); }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function loadData() {
       showToast('同步試算表資料中...');
       google.script.run
-        .withSuccessHandler(function (res) {
-          appData = res;
-          updateApiKeyStatus();
+        .withSuccessHandler(function(res) {
+          appData = res || { categories: [], products: [], inUseMap: {}, recentLogs: [], expiryAlerts: [] };
           populateCategories();
           filterProducts();
+          renderExpiryAlerts();
           renderStatusList();
           renderLogs();
+          checkUrlBarcode();
           showToast('資料已更新');
         })
-        .withFailureHandler(function (err) { alert('讀取失敗：' + err.message); })
+        .withFailureHandler(function(err) {
+          alert('讀取失敗：' + (err && err.message ? err.message : err));
+        })
         .getInitialData();
     }
 
-    function updateApiKeyStatus() {
-      var txt = document.getElementById('apiKeyStatusText');
-      txt.textContent = appData.hasApiKey ? '已設定 Key' : '設定 API Key';
-    }
+    function collectExpiryAlerts() {
+      var alerts = [];
+      var seen = {};
+      var rawList = appData.expiryAlerts || appData.alerts || appData.expiringItems || [];
 
-    function toggleApiConfig() {
-      document.getElementById('apiConfigBox').classList.toggle('hidden');
-    }
-
-    function saveApiKey() {
-      var key = document.getElementById('apiKeyInput').value;
-      google.script.run
-        .withSuccessHandler(function (res) {
-          appData.hasApiKey = res.hasKey;
-          appData.apiKey = res.apiKey;
-          updateApiKeyStatus();
-          document.getElementById('apiKeyInput').value = '';
-          document.getElementById('apiConfigBox').classList.add('hidden');
-          showToast(res.hasKey ? '✅ API Key 已安全儲存' : '已清除 API Key');
-        })
-        .withFailureHandler(function (err) { alert('儲存失敗：' + err.message); })
-        .saveGeminiApiKey(key);
-    }
-
-    function handleImageUpload(event) {
-      var file = event.target.files[0];
-      var noteEl = document.getElementById('imagePreviewNote');
-      if (!file) {
-        compressedImageBase64 = '';
-        noteEl.classList.add('hidden');
-        return;
-      }
-
-      var reader = new FileReader();
-      reader.onload = function (e) {
-        var img = new Image();
-        img.onload = function () {
-          var maxW = 1200;
-          var w = img.width;
-          var h = img.height;
-          if (w > maxW) {
-            h = Math.round((h * maxW) / w);
-            w = maxW;
-          }
-          var canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          var dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-          compressedImageBase64 = dataUrl.split(',')[1];
-          compressedImageMime = 'image/jpeg';
-          noteEl.textContent = '📷 已準備圖片（' + w + '×' + h + '），可直接點下方 AI 解析';
-          noteEl.classList.remove('hidden');
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function handleParseBatch() {
-      var alertBox = document.getElementById('batchAlert');
-      alertBox.classList.add('hidden');
-
-      var apiKey = (appData.apiKey || '').trim();
-      if (!apiKey) {
-        alertBox.textContent = '尚未設定 Gemini API Key，請先點上方「🔑 設定 API Key」完成設定。';
-        alertBox.classList.remove('hidden');
-        document.getElementById('apiConfigBox').classList.remove('hidden');
-        return;
-      }
-
-      var rawText = document.getElementById('batchText').value.trim();
-      if (!rawText && !compressedImageBase64) {
-        alertBox.textContent = '請貼上訂單文字或上傳收據／發票照片。';
-        alertBox.classList.remove('hidden');
-        return;
-      }
-
-      var totalTwdOverride = Number(document.getElementById('batchTotalTwd').value) || 0;
-      var jpyRate = Number(document.getElementById('batchJpyRate').value) || 0.215;
-
-      var btn = document.getElementById('parseBtn');
-      btn.disabled = true;
-      btn.textContent = '✨ AI 正在辨識與比對試算表商品...';
-
-      var catalogList = appData.products.map(function (p) {
-        return '品名: "' + p.name + '" | 品類: "' + p.category + '" | 入庫倍數: ' + p.inMultiplier;
-      });
-
-      var promptLines = [
-        '你是一位家庭消耗品入庫助手。請解析使用者提供的採購訂單文字或收據圖片（可能來自 Amazon JP、大國藥妝、SUGI藥妝、蝦皮或日本實體店收據）。',
-        '請盡力將每個購買項目配對到下方「現有商品規格清單」中的完全一致的「品名」；若清單中完全找不到對應商品，請將 matchedProductName 設為 "" 並將 isNewProduct 設為 true。',
-        '請只回傳純 JSON 陣列（不要加 markdown 標記或額外說明文字），每個元素格式如下：',
-        '[{"rawName":"原始品名","matchedProductName":"完全符合現有清單的品名或空字串","isNewProduct":false,"qty":1,"currency":"JPY或TWD","subtotal":1200,"note":"備註或空字串"}]',
-        '注意：1. qty 請填購買的組數/件數（整數，不要自己先乘倍數）。2. subtotal 為該項目小計金額（數字）。3. 忽略運費與袋子等雜項。',
-        '現有商品規格清單：',
-        catalogList.join('\n'),
-        '使用者貼上的訂單文字：',
-        rawText || '(無文字，請直接辨識圖片)'
-      ];
-
-      var parts = [{ text: promptLines.join('\n') }];
-      if (compressedImageBase64) {
-        parts.push({
-          inlineData: {
-            mimeType: compressedImageMime,
-            data: compressedImageBase64
+      if (Array.isArray(rawList)) {
+        rawList.forEach(function(a) {
+          if (typeof a === 'string') {
+            alerts.push({ productName: '', label: a, daysLeft: 0, level: 'URGENT', badge: '🟠 到期提醒' });
+          } else if (a) {
+            var name = a.productName || a.product || a.name || '';
+            var expDate = a.expiryDate || a.expDate || '';
+            var dLeft = typeof a.daysLeft === 'number' ? a.daysLeft : diffDaysFromToday(expDate);
+            var key = name + '|' + expDate + '|' + (a.type || '');
+            seen[key] = true;
+            alerts.push({
+              productName: name,
+              expiryDate: expDate,
+              daysLeft: dLeft,
+              level: a.level || (dLeft !== null && dLeft < 0 ? 'EXPIRED' : 'URGENT'),
+              badge: a.badge || '',
+              label: a.message || ((name || '商品') + (expDate ? ' 到期日 ' + expDate : ''))
+            });
           }
         });
       }
 
-      var requestBody = {
-        contents: [{ parts: parts }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json'
-        }
-      };
-
-      var models = await getActiveModels(apiKey);
-      var isQuotaError = false;
-      var lastErrorMsg = '';
-      var parsedOk = false;
-      var fence = String.fromCharCode(96, 96, 96);
-
-      for (var m = 0; m < models.length; m++) {
-        var model = models[m];
-        try {
-          var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
-          var res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody)
-          });
-
-          if (res.status === 200) {
-            var json = await res.json();
-            var cand = json.candidates && json.candidates[0];
-            var part0 = cand && cand.content && cand.content.parts && cand.content.parts[0];
-            var outText = (part0 && part0.text) ? part0.text : '[]';
-            outText = outText.split(fence + 'json').join('').split(fence).join('').trim();
-            var items = JSON.parse(outText);
-
-            var rawTwdList = items.map(function (it) {
-              var amt = Number(it.subtotal) || 0;
-              return String(it.currency).toUpperCase() === 'TWD' ? amt : amt * jpyRate;
-            });
-            var sumEstimatedTwd = rawTwdList.reduce(function (a, b) { return a + b; }, 0);
-
-            parsedBatchItems = items.map(function (it, idx) {
-              var finalTwd = Math.round(rawTwdList[idx]);
-              if (totalTwdOverride > 0 && sumEstimatedTwd > 0) {
-                finalTwd = Math.round((rawTwdList[idx] / sumEstimatedTwd) * totalTwdOverride);
-              } else if (totalTwdOverride > 0 && items.length > 0) {
-                finalTwd = Math.round(totalTwdOverride / items.length);
-              }
-              return {
-                rawName: String(it.rawName || ''),
-                matchedProductName: String(it.matchedProductName || ''),
-                isNewProduct: Boolean(it.isNewProduct || !it.matchedProductName),
-                qty: Math.max(1, Number(it.qty) || 1),
-                twdCost: finalTwd,
-                note: String(it.note || '')
-              };
-            });
-
-            renderBatchPreview();
-            showToast('✅ 解析完成（使用 ' + model + '）');
-            parsedOk = true;
-            break;
-          } else if (res.status === 429) {
-            isQuotaError = true;
-            lastErrorMsg = await res.text();
-          } else {
-            lastErrorMsg = 'HTTP ' + res.status + ': ' + (await res.text());
+      // 已開封商品：到期前 15 天內才提醒
+      (appData.products || []).forEach(function(p) {
+        var openDate = appData.inUseMap ? appData.inUseMap[p.name] : '';
+        var openMonths = Number(p.openedMonths || p.openMonths || p.afterOpenMonths || p.openedExpMonths || 0);
+        if (openDate && openMonths > 0) {
+          var exp = addMonthsStr(openDate, openMonths);
+          var dLeft = diffDaysFromToday(exp);
+          if (dLeft !== null && dLeft <= 15) {
+            var key = p.name + '|' + exp + '|已開封效期';
+            if (!seen[key]) {
+              seen[key] = true;
+              alerts.push({
+                productName: p.name,
+                expiryDate: exp,
+                daysLeft: dLeft,
+                level: dLeft < 0 ? 'EXPIRED' : 'URGENT',
+                badge: dLeft < 0 ? '🔴 已過期 ' + Math.abs(dLeft) + ' 天' : '🟠 剩 ' + dLeft + ' 天到期',
+                label: p.name + '（開封後 ' + openMonths + ' 個月，到期日 ' + exp + '）'
+              });
+            }
           }
-        } catch (err) {
-          lastErrorMsg = err.message;
         }
-      }
+      });
 
-      btn.disabled = false;
-      btn.textContent = '✨ AI 解析採購明細';
-
-      if (!parsedOk) {
-        if (isQuotaError) {
-          alertBox.textContent = '⚠️ Gemini 免費算力額度已達上限（每分鐘或每日請求次數已滿）。請稍候約 1 分鐘再試，或暫時改用「快速登記 -> 新購入庫」手動輸入。';
-        } else {
-          alertBox.textContent = 'AI 解析失敗，請檢查 API Key 是否正確或稍後再試。（詳細：' + lastErrorMsg.slice(0, 120) + '）';
-        }
-        alertBox.classList.remove('hidden');
-      }
+      var weight = { EXPIRED: 0, URGENT: 1, OVERSTOCK: 2 };
+      alerts.sort(function(a, b) {
+        var wa = weight[a.level] !== undefined ? weight[a.level] : 1;
+        var wb = weight[b.level] !== undefined ? weight[b.level] : 1;
+        if (wa !== wb) return wa - wb;
+        var da = typeof a.daysLeft === 'number' ? a.daysLeft : 9999;
+        var db = typeof b.daysLeft === 'number' ? b.daysLeft : 9999;
+        return da - db;
+      });
+      return alerts;
     }
 
-    function renderBatchPreview() {
-      var card = document.getElementById('batchPreviewCard');
-      var listEl = document.getElementById('batchItemsList');
-      if (parsedBatchItems.length === 0) {
-        listEl.innerHTML = '<div style="color:#6B7280;">未辨識到任何商品項目</div>';
-        card.classList.remove('hidden');
+    function renderExpiryAlerts() {
+      var card = document.getElementById('expiryAlertCard');
+      var mini = document.getElementById('expiryMiniBanner');
+      var alerts = collectExpiryAlerts();
+
+      if (!alerts.length) {
+        mini.classList.add('hidden');
+        mini.innerHTML = '';
+        card.className = 'card';
+        card.style.background = '#E6F4EA';
+        card.style.border = '1px solid #A7F3D0';
+        card.innerHTML = '<div style="font-size:13px; font-weight:600; color:#0F6B57;">✅ 效期檢查正常：無急迫到期或過量囤貨風險</div>';
         return;
       }
 
-      var optionsHtml = '<option value="">-- 略過或未建檔商品 --</option>' +
-        appData.products.map(function (p) {
-          return '<option value="' + p.name + '">' + p.name + ' (1組=' + p.inMultiplier + ')</option>';
+      var urgentCount = alerts.filter(function(a) { return a.level !== 'OVERSTOCK'; }).length;
+      mini.classList.remove('hidden');
+      mini.innerHTML = '<span>⏰ 效期提醒：' + (urgentCount ? urgentCount + ' 項快到期／已過期' : alerts.length + ' 項囤貨恐用不完') + '</span><span>查看 ›</span>';
+
+      card.className = 'card expiry-card';
+      card.style.background = '';
+      card.style.border = '';
+      card.innerHTML = '<div style="font-weight:700; font-size:14px; color:#9A3412; margin-bottom:6px;">⏰ 效期與囤貨風險提醒（共 ' + alerts.length + ' 項）</div>' +
+        alerts.map(function(a) {
+          var badge = a.badge ? '<strong>【' + escapeHtml(a.badge) + '】</strong>' : '';
+          var actionBtn = '';
+          if (a.productName) {
+            if (a.level === 'OVERSTOCK') {
+              actionBtn = '<button type="button" class="scrap-mini-btn" style="border-color:#D97706; color:#B45309;" onclick="goQuickAction(\'' + escapeHtml(a.productName).replace(/'/g, "\\'") + '\', \'送出\')">🎁 送出</button>';
+            } else {
+              actionBtn = '<button type="button" class="scrap-mini-btn" onclick="goQuickAction(\'' + escapeHtml(a.productName).replace(/'/g, "\\'") + '\', \'報廢\')">🗑️ 報廢</button>';
+            }
+          }
+          return '<div class="expiry-row"><div>' + badge + escapeHtml(a.label) + '</div>' + actionBtn + '</div>';
         }).join('');
-
-      listEl.innerHTML = parsedBatchItems.map(function (it, idx) {
-        var warnHtml = it.isNewProduct ? '<div style="font-size:12px;color:#B45309;margin-bottom:6px;">⚠️ 清單無完全相符品項，請手動指定或先至試算表建檔</div>' : '';
-        var checkedAttr = it.matchedProductName ? 'checked' : '';
-        return '<div class="batch-item ' + (it.isNewProduct ? 'new-prod' : '') + '">' +
-          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">' +
-            '<input type="checkbox" id="bcheck-' + idx + '" ' + checkedAttr + ' style="width:18px;height:18px;">' +
-            '<span style="font-size:13px;font-weight:600;">原始：' + it.rawName + '</span>' +
-          '</div>' +
-          warnHtml +
-          '<select id="bsel-' + idx + '" onchange="onBatchProdChange(' + idx + ')">' + optionsHtml + '</select>' +
-          '<div class="two-col" style="margin-top:8px;">' +
-            '<div><small style="color:#6B7280;">組數／件數</small><input type="number" id="bqty-' + idx + '" value="' + it.qty + '" min="1"></div>' +
-            '<div><small style="color:#6B7280;">台幣成本 (TWD)</small><input type="number" id="bcost-' + idx + '" value="' + it.twdCost + '" min="0"></div>' +
-          '</div>' +
-        '</div>';
-      }).join('');
-
-      parsedBatchItems.forEach(function (it, idx) {
-        document.getElementById('bsel-' + idx).value = it.matchedProductName || '';
-      });
-
-      card.classList.remove('hidden');
     }
 
-    function onBatchProdChange(idx) {
-      var val = document.getElementById('bsel-' + idx).value;
-      document.getElementById('bcheck-' + idx).checked = Boolean(val);
+    function goQuickAction(productName, actionName) {
+      switchTab('form', document.getElementById('nav-form'));
+      var idx = actionName === '送出' ? 4 : 5;
+      var targetBtn = document.querySelectorAll('.action-btn')[idx];
+      if (targetBtn) setAction(actionName, targetBtn);
+      document.getElementById('searchInput').value = '';
+      document.getElementById('categoryFilter').value = '';
+      filterProducts();
+      document.getElementById('productSelect').value = productName;
+      onProductChange();
+      document.getElementById('noteInput').value = actionName === '送出' ? '效期前轉贈親友' : '已過期報廢';
+      showToast('已帶入「' + productName + '」準備' + actionName);
     }
 
-    function handleConfirmBatch() {
-      var toSubmit = [];
-      parsedBatchItems.forEach(function (it, idx) {
-        var checked = document.getElementById('bcheck-' + idx).checked;
-        var prodName = document.getElementById('bsel-' + idx).value;
-        if (checked && prodName) {
-          toSubmit.push({
-            productName: prodName,
-            qty: document.getElementById('bqty-' + idx).value,
-            twdCost: document.getElementById('bcost-' + idx).value,
-            note: it.note || ''
-          });
-        }
-      });
-
-      if (toSubmit.length === 0) {
-        alert('請至少勾選一項已對應的商品');
-        return;
+    function checkUrlBarcode() {
+      if (typeof google !== 'undefined' && google.script && google.script.url) {
+        google.script.url.getLocation(function(loc) {
+          var code = loc && loc.parameter && loc.parameter.barcode ? String(loc.parameter.barcode).trim() : '';
+          if (code) applyScannedBarcode(code);
+        });
+      } else {
+        var params = new URLSearchParams(window.location.search);
+        var code = params.get('barcode');
+        if (code) applyScannedBarcode(String(code).trim());
       }
+    }
 
-      var btn = document.getElementById('batchConfirmBtn');
+    function productHasBarcode(prod, code) {
+      if (!prod || !prod.barcode || !code) return false;
+      var list = String(prod.barcode).split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+      return list.indexOf(String(code).trim()) !== -1;
+    }
+
+    function applyScannedBarcode(code) {
+      var matched = appData.products.find(function(p) { return productHasBarcode(p, code); });
+      var box = document.getElementById('barcodeBanner');
+      var unmatchedBox = document.getElementById('unmatchedBarcodeBox');
+
+      if (matched) {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('categoryFilter').value = '';
+        filterProducts();
+        document.getElementById('productSelect').value = matched.name;
+        onProductChange();
+        box.innerHTML = '✅ 已掃描條碼 <strong>' + escapeHtml(code) + '</strong>，自動選取：<strong>' + escapeHtml(matched.name) + '</strong>';
+        box.className = 'barcode-banner matched';
+        box.classList.remove('hidden');
+        unmatchedBox.classList.add('hidden');
+      } else {
+        box.innerHTML = '🔍 掃描到新條碼 <strong>' + escapeHtml(code) + '</strong>（尚未綁定任何商品）。請在下方選擇商品後「僅綁定」或直接「新購入庫」：';
+        box.className = 'barcode-banner unmatched';
+        box.classList.remove('hidden');
+        document.getElementById('unmatchedBarcodeInput').value = code;
+        unmatchedBox.classList.remove('hidden');
+      }
+    }
+
+    function openScanner() {
+      var url = SCANNER_URL;
+      if (!url || url.indexOf('http') !== 0) {
+        url = localStorage.getItem('scanner_page_url') || '';
+      }
+      if (!url || url.indexOf('http') !== 0) {
+        var input = prompt('請貼上你的 GitHub Pages scanner.html 完整網址（設定一次即可）：');
+        if (!input || input.trim().indexOf('http') !== 0) return;
+        url = input.trim();
+        localStorage.setItem('scanner_page_url', url);
+      }
+      window.top.location.href = url;
+    }
+
+    function handleBindBarcodeOnly() {
+      var productName = document.getElementById('productSelect').value;
+      var code = document.getElementById('unmatchedBarcodeInput').value.trim();
+      if (!productName) { alert('請先在下方選擇要綁定的商品'); return; }
+      if (!code) { alert('請輸入或掃描條碼'); return; }
+
+      var btn = document.getElementById('bindOnlyBtn');
       btn.disabled = true;
-      btn.textContent = '批次寫入試算表中...';
+      btn.textContent = '綁定中...';
 
       google.script.run
-        .withSuccessHandler(function (res) {
-          appData = res.data;
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = '📌 僅綁定條碼至所選商品（不異動庫存）';
+          if (res && res.success === false) {
+            alert('綁定失敗：' + (res.message || '找不到對應商品名稱'));
+            return;
+          }
+          if (res && res.data) appData = res.data;
           filterProducts();
-          renderStatusList();
-          renderLogs();
-          document.getElementById('batchText').value = '';
-          document.getElementById('batchImage').value = '';
-          document.getElementById('imagePreviewNote').classList.add('hidden');
-          document.getElementById('batchTotalTwd').value = '';
-          document.getElementById('batchPreviewCard').classList.add('hidden');
-          compressedImageBase64 = '';
-          parsedBatchItems = [];
-          btn.disabled = false;
-          btn.textContent = '✅ 確認全部寫入試算表';
-          showToast('✅ 已成功批次入庫 ' + res.insertedCount + ' 筆資料！');
+          document.getElementById('productSelect').value = productName;
+          onProductChange();
+          document.getElementById('unmatchedBarcodeBox').classList.add('hidden');
+          document.getElementById('barcodeBanner').className = 'barcode-banner matched';
+          document.getElementById('barcodeBanner').innerHTML = '✅ 已將條碼 <strong>' + escapeHtml(code) + '</strong> 綁定至「<strong>' + escapeHtml(productName) + '</strong>」（未異動庫存）';
+          showToast('✅ 條碼綁定完成');
         })
-        .withFailureHandler(function (err) {
+        .withFailureHandler(function(err) {
           btn.disabled = false;
-          btn.textContent = '✅ 確認全部寫入試算表';
-          alert('寫入失敗：' + err.message);
+          btn.textContent = '📌 僅綁定條碼至所選商品（不異動庫存）';
+          alert('綁定失敗：' + (err && err.message ? err.message : err));
         })
-        .submitBatchStockIn({
-          items: toSubmit,
-          dateStr: document.getElementById('batchDate').value,
-          globalNote: document.getElementById('batchGlobalNote').value
-        });
+        .bindBarcodeOnly(productName, code);
     }
 
     function populateCategories() {
       var sel = document.getElementById('categoryFilter');
       var prev = sel.value;
       sel.innerHTML = '<option value="">全部品類</option>';
-      appData.categories.forEach(function (c) {
+      appData.categories.forEach(function(c) {
         var opt = document.createElement('option');
         opt.value = c.name;
         opt.textContent = '[' + c.group + '] ' + c.name;
@@ -798,28 +854,32 @@ async function getActiveModels(apiKey) {
       var keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       var cat = document.getElementById('categoryFilter').value;
       var sel = document.getElementById('productSelect');
+      var prevVal = sel.value;
       sel.innerHTML = '';
 
-      var filtered = appData.products.filter(function (p) {
+      var filtered = appData.products.filter(function(p) {
         var matchCat = !cat || p.category === cat;
         var matchKey = !keyword || p.name.toLowerCase().indexOf(keyword) !== -1 || p.category.toLowerCase().indexOf(keyword) !== -1;
         return matchCat && matchKey;
       });
 
-      filtered.forEach(function (p) {
+      filtered.forEach(function(p) {
         var opt = document.createElement('option');
         opt.value = p.name;
-        var inUse = appData.inUseMap[p.name] ? ' (使用中)' : '';
+        var inUse = appData.inUseMap && appData.inUseMap[p.name] ? ' (使用中)' : '';
         opt.textContent = p.name + ' [剩 ' + p.currentStock + ']' + inUse;
         sel.appendChild(opt);
       });
 
+      if (prevVal && filtered.some(function(p) { return p.name === prevVal; })) {
+        sel.value = prevVal;
+      }
       onProductChange();
     }
 
     function onProductChange() {
       var pName = document.getElementById('productSelect').value;
-      var prod = appData.products.find(function (p) { return p.name === pName; });
+      var prod = appData.products.find(function(p) { return p.name === pName; });
       var infoEl = document.getElementById('productInfo');
 
       if (!prod) {
@@ -827,16 +887,28 @@ async function getActiveModels(apiKey) {
         return;
       }
 
-      var inUseDate = appData.inUseMap[prod.name];
-      infoEl.innerHTML = '<span>品類：<strong>' + prod.category + '</strong>｜未拆封：<strong>' + prod.currentStock + '</strong></span>' +
-        '<span>' + (inUseDate ? '使用中（自 ' + inUseDate + '）' : '目前無使用中紀錄') + '</span>';
+      var inUseDate = appData.inUseMap ? appData.inUseMap[prod.name] : '';
+      var openMonths = Number(prod.openedMonths || prod.openMonths || prod.afterOpenMonths || prod.openedExpMonths || 0);
+      var expText = '';
+      if (inUseDate && openMonths > 0) {
+        var exp = addMonthsStr(inUseDate, openMonths);
+        var dLeft = diffDaysFromToday(exp);
+        if (dLeft !== null) {
+          expText = dLeft < 0
+            ? '｜<strong style="color:#DC2626;">已過期 ' + Math.abs(dLeft) + ' 天</strong>'
+            : (dLeft <= 15 ? '｜<strong style="color:#D97706;">剩 ' + dLeft + ' 天到期</strong>' : '｜開封到期 ' + exp);
+        }
+      }
+
+      infoEl.innerHTML = '<span>品類：<strong>' + escapeHtml(prod.category) + '</strong>｜未拆封：<strong>' + prod.currentStock + '</strong></span>' +
+        '<span>' + (inUseDate ? '使用中（自 ' + escapeHtml(inUseDate) + '）' : '目前無使用中紀錄') + expText + '</span>';
       infoEl.classList.remove('hidden');
 
       var nextSel = document.getElementById('nextProductSelect');
       nextSel.innerHTML = '';
       appData.products
-        .filter(function (p) { return p.category === prod.category; })
-        .forEach(function (p) {
+        .filter(function(p) { return p.category === prod.category; })
+        .forEach(function(p) {
           var opt = document.createElement('option');
           opt.value = p.name;
           opt.textContent = p.name + ' [剩 ' + p.currentStock + ']';
@@ -848,7 +920,7 @@ async function getActiveModels(apiKey) {
 
     function updateQtyHint() {
       var pName = document.getElementById('productSelect').value;
-      var prod = appData.products.find(function (p) { return p.name === pName; });
+      var prod = appData.products.find(function(p) { return p.name === pName; });
       var qty = Number(document.getElementById('qtyInput').value) || 1;
       var hint = document.getElementById('qtyHint');
 
@@ -862,15 +934,15 @@ async function getActiveModels(apiKey) {
 
     function setAction(action, btn) {
       currentAction = action;
-      document.querySelectorAll('.action-btn').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.action-btn').forEach(function(b) { b.classList.remove('active'); });
       btn.classList.add('active');
 
       document.getElementById('nextProductGroup').classList.toggle('hidden', action !== '用完並開新');
       document.getElementById('costGroup').classList.toggle('hidden', action !== '新購入庫');
+      document.getElementById('expiryGroup').classList.toggle('hidden', action !== '新購入庫');
       document.getElementById('qtyGroup').classList.toggle('hidden', action === '用完並開新');
-      document.getElementById('excludeGroup').classList.toggle('hidden', action === '新購入庫' || action === '開封使用');
+      document.getElementById('excludeGroup').classList.toggle('hidden', action === '新購入庫' || action === '開封使用' || action === '送出' || action === '報廢');
       document.getElementById('qtyLabel').textContent = action === '新購入庫' ? '購入組數／件數' : '件數';
-
       updateQtyHint();
     }
 
@@ -882,75 +954,429 @@ async function getActiveModels(apiKey) {
       btn.disabled = true;
       btn.textContent = '寫入試算表中...';
 
+      var payload = {
+        actionType: currentAction,
+        productName: productName,
+        nextProductName: document.getElementById('nextProductSelect').value || productName,
+        dateStr: document.getElementById('dateInput').value,
+        qty: document.getElementById('qtyInput').value,
+        cost: document.getElementById('costInput').value,
+        expiryDate: document.getElementById('expiryDateInput').value,
+        excludeAvg: document.getElementById('excludeCheck').checked,
+        note: document.getElementById('noteInput').value,
+        barcode: document.getElementById('unmatchedBarcodeBox').classList.contains('hidden') ? '' : document.getElementById('unmatchedBarcodeInput').value.trim()
+      };
+
       google.script.run
-        .withSuccessHandler(function (res) {
-          appData = res.data;
+        .withSuccessHandler(function(res) {
+          if (res && res.data) appData = res.data;
           filterProducts();
+          renderExpiryAlerts();
           renderStatusList();
           renderLogs();
           document.getElementById('qtyInput').value = 1;
           document.getElementById('costInput').value = '';
+          document.getElementById('expiryDateInput').value = '';
           document.getElementById('excludeCheck').checked = false;
           document.getElementById('noteInput').value = '';
+          document.getElementById('unmatchedBarcodeBox').classList.add('hidden');
           btn.disabled = false;
           btn.textContent = '送出紀錄';
           showToast('✅ 已成功寫入紀錄並更新消耗估算！');
         })
-        .withFailureHandler(function (err) {
+        .withFailureHandler(function(err) {
           btn.disabled = false;
           btn.textContent = '送出紀錄';
-          alert('寫入失敗：' + err.message);
+          alert('寫入失敗：' + (err && err.message ? err.message : err));
         })
-        .submitAction({
-          actionType: currentAction,
-          productName: productName,
-          nextProductName: document.getElementById('nextProductSelect').value || productName,
-          dateStr: document.getElementById('dateInput').value,
-          qty: document.getElementById('qtyInput').value,
-          cost: document.getElementById('costInput').value,
-          excludeAvg: document.getElementById('excludeCheck').checked,
-          note: document.getElementById('noteInput').value
+        .submitAction(payload);
+    }
+
+    function handleMultiImages(input) {
+      var files = Array.prototype.slice.call(input.files || []);
+      if (!files.length) return;
+
+      var remaining = 8 - aiSelectedImages.length;
+      if (remaining <= 0) {
+        alert('一次最多只能上傳 8 張圖片，請先移除部分照片再新增。');
+        input.value = '';
+        return;
+      }
+      if (files.length > remaining) {
+        alert('超過上限，僅會加入前 ' + remaining + ' 張圖片。');
+        files = files.slice(0, remaining);
+      }
+
+      files.forEach(function(file) {
+        compressImageFile(file, 1280, 0.75, function(imgObj) {
+          aiSelectedImages.push(imgObj);
+          renderAiImagePreviews();
         });
+      });
+      input.value = '';
+    }
+
+    function compressImageFile(file, maxSide, quality, callback) {
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var img = new Image();
+        img.onload = function() {
+          var w = img.width;
+          var h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) {
+              h = Math.round(h * maxSide / w);
+              w = maxSide;
+            } else {
+              w = Math.round(w * maxSide / h);
+              h = maxSide;
+            }
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          var dataUrl = canvas.toDataURL('image/jpeg', quality);
+          var base64 = dataUrl.split(',')[1];
+          callback({ dataUrl: dataUrl, mimeType: 'image/jpeg', base64: base64 });
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderAiImagePreviews() {
+      var box = document.getElementById('aiImagePreviewList');
+      var clearBtn = document.getElementById('clearImagesBtn');
+      if (!aiSelectedImages.length) {
+        box.innerHTML = '';
+        clearBtn.classList.add('hidden');
+        return;
+      }
+      clearBtn.classList.remove('hidden');
+      box.innerHTML = aiSelectedImages.map(function(item, idx) {
+        return '<div class="thumb-item">' +
+          '<img src="' + item.dataUrl + '">' +
+          '<button type="button" class="thumb-remove" onclick="removeAiImage(' + idx + ')">✕</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function removeAiImage(idx) {
+      aiSelectedImages.splice(idx, 1);
+      renderAiImagePreviews();
+    }
+
+    function clearAllAiImages() {
+      aiSelectedImages = [];
+      renderAiImagePreviews();
+    }
+
+    function getActiveModels(apiKey) {
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey))
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data.error) throw new Error(data.error.message || '無法取得模型清單');
+          var list = (data.models || []).filter(function(m) {
+            var methods = m.supportedGenerationMethods || [];
+            return methods.indexOf('generateContent') !== -1 &&
+              m.name.indexOf('flash') !== -1 &&
+              m.name.indexOf('tts') === -1 &&
+              m.name.indexOf('audio') === -1 &&
+              m.name.indexOf('image') === -1;
+          }).map(function(m) { return m.name.replace('models/', ''); });
+
+          var preferred = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+          list.sort(function(a, b) {
+            var ia = preferred.indexOf(a);
+            var ib = preferred.indexOf(b);
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+          });
+          return list.length ? list : ['gemini-2.5-flash'];
+        });
+    }
+
+    function extractJsonArray(rawText) {
+      var fence = String.fromCharCode(96, 96, 96);
+      var cleaned = String(rawText || '')
+        .replace(new RegExp(fence + 'json', 'gi'), '')
+        .replace(new RegExp(fence, 'g'), '')
+        .trim();
+      var start = cleaned.indexOf('[');
+      var end = cleaned.lastIndexOf(']');
+      if (start !== -1 && end !== -1 && end >= start) {
+        cleaned = cleaned.slice(start, end + 1);
+      }
+      return JSON.parse(cleaned);
+    }
+
+    function callGeminiWithFallback(apiKey, models, idx, parts, statusEl, secRef) {
+      if (idx >= models.length) {
+        return Promise.reject(new Error('所有可用模型皆失敗，請檢查 API Key 或稍後再試'));
+      }
+      var modelName = models[idx];
+      secRef.model = modelName;
+      statusEl.textContent = '🤖 使用 ' + modelName + ' 解析中（' + aiSelectedImages.length + ' 張圖）... (' + secRef.sec + ' 秒)';
+
+      var controller = new AbortController();
+      var timeoutId = setTimeout(function() { controller.abort(); }, 90000);
+
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ parts: parts }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      }).then(function(res) {
+        clearTimeout(timeoutId);
+        return res.json().then(function(data) {
+          if (!res.ok || data.error) {
+            var msg = data && data.error && data.error.message ? data.error.message : ('HTTP ' + res.status);
+            if (idx + 1 < models.length) {
+              return callGeminiWithFallback(apiKey, models, idx + 1, parts, statusEl, secRef);
+            }
+            throw new Error(msg);
+          }
+          var candParts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts ? data.candidates[0].content.parts : [];
+          var textParts = candParts.filter(function(p) { return !p.thought && p.text; });
+          var rawText = textParts.length ? textParts[textParts.length - 1].text : (candParts[0] && candParts[0].text ? candParts[0].text : '');
+          if (!rawText) {
+            if (idx + 1 < models.length) {
+              return callGeminiWithFallback(apiKey, models, idx + 1, parts, statusEl, secRef);
+            }
+            throw new Error('模型回傳內容為空');
+          }
+          return extractJsonArray(rawText);
+        });
+      }).catch(function(err) {
+        clearTimeout(timeoutId);
+        if (err && err.name === 'AbortError') throw err;
+        if (idx + 1 < models.length) {
+          return callGeminiWithFallback(apiKey, models, idx + 1, parts, statusEl, secRef);
+        }
+        throw err;
+      });
+    }
+
+    function runAiParse() {
+      var apiKey = (document.getElementById('geminiApiKey').value || localStorage.getItem('gemini_api_key') || '').trim();
+      if (!apiKey) { alert('請先輸入並儲存 Gemini API Key'); updateApiKeyUI(true); return; }
+      localStorage.setItem('gemini_api_key', apiKey);
+      updateApiKeyUI(false);
+
+      var textInput = document.getElementById('aiTextInput').value.trim();
+      if (!textInput && aiSelectedImages.length === 0) {
+        alert('請貼上訂單文字，或至少上傳一張發票／收據照片');
+        return;
+      }
+
+      var btn = document.getElementById('aiParseBtn');
+      var statusEl = document.getElementById('aiProgress');
+      btn.disabled = true;
+      var secRef = { sec: 0, model: '' };
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = '🔍 正在偵測可用模型... (0 秒)';
+      var timer = setInterval(function() {
+        secRef.sec++;
+        if (secRef.model) {
+          statusEl.textContent = '🤖 使用 ' + secRef.model + ' 解析中（' + aiSelectedImages.length + ' 張圖）... (' + secRef.sec + ' 秒)';
+        }
+      }, 1000);
+
+      var skuNames = appData.products.map(function(p) { return p.name; }).join('\n');
+      var promptText = '你是家庭消耗品入庫助手。請解析使用者提供的訂單文字與收據照片，輸出純 JSON 陣列（不要有任何多餘說明文字）。\n' +
+        '規則：\n' +
+        '1. productName 必須從下方「現有商品清單」挑選最接近的名稱；若完全沒有對應，請填最合理的品名並在 note 註明「[待建檔]」。\n' +
+        '2. 若同時附上多張圖片：若為多張不同發票或訂單截圖，請將所有品項合併列出；若為同一張長收據的分段照片，請比對相鄰圖片邊緣，自動去除重複拍攝的品項。\n' +
+        '3. 若收據為外幣（如日圓 JPY），請換算為台幣（TWD）整數填入 cost，並在 note 註明原幣金額。\n' +
+        '4. 每筆物件格式：{"productName":"", "qty":1, "cost":0, "dateStr":"YYYY-MM-DD", "expiryDate":"", "note":""}。日期若無明確顯示請填今天 ' + getTodayStr() + '。\n\n' +
+        '現有商品清單：\n' + skuNames +
+        (textInput ? '\n\n補充文字：\n' + textInput : '');
+
+      var parts = [{ text: promptText }];
+      aiSelectedImages.forEach(function(imgObj) {
+        parts.push({ inline_data: { mime_type: imgObj.mimeType, data: imgObj.base64 } });
+      });
+
+      getActiveModels(apiKey).then(function(models) {
+        return callGeminiWithFallback(apiKey, models.slice(0, 4), 0, parts, statusEl, secRef);
+      }).then(function(items) {
+        clearInterval(timer);
+        btn.disabled = false;
+        statusEl.classList.add('hidden');
+        parsedBatchItems = Array.isArray(items) ? items : [];
+        renderBatchPreview();
+      }).catch(function(err) {
+        clearInterval(timer);
+        btn.disabled = false;
+        statusEl.classList.add('hidden');
+        if (err && err.name === 'AbortError') {
+          alert('解析逾時（超過 90 秒），建議減少單次圖片張數後重試。');
+        } else {
+          alert('解析失敗：' + (err && err.message ? err.message : err));
+        }
+      });
+    }
+
+    function renderBatchPreview() {
+      var box = document.getElementById('batchPreviewArea');
+      if (!parsedBatchItems.length) {
+        box.innerHTML = '<div style="color:#6B7280; font-size:13px; margin-top:10px;">未解析出任何品項</div>';
+        return;
+      }
+
+      var optionsHtml = appData.products.map(function(p) {
+        return '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>';
+      }).join('');
+
+      box.innerHTML = '<div style="font-weight:600; margin:14px 0 8px;">預覽確認（共 ' + parsedBatchItems.length + ' 筆，可直接微調）</div>' +
+        parsedBatchItems.map(function(item, idx) {
+          return '<div class="batch-item">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+              '<strong style="font-size:13px;">#' + (idx + 1) + ' 對應商品</strong>' +
+              '<button type="button" onclick="removeBatchItem(' + idx + ')" style="border:none; background:none; color:#B91C1C; cursor:pointer; font-size:13px;">移除</button>' +
+            '</div>' +
+            '<select onchange="parsedBatchItems[' + idx + '].productName=this.value" id="batchProd_' + idx + '">' + optionsHtml + '</select>' +
+            '<div class="batch-grid">' +
+              '<div><small>件數</small><input type="number" min="1" value="' + (Number(item.qty) || 1) + '" onchange="parsedBatchItems[' + idx + '].qty=this.value"></div>' +
+              '<div><small>花費(TWD)</small><input type="number" min="0" value="' + (Number(item.cost) || 0) + '" onchange="parsedBatchItems[' + idx + '].cost=this.value"></div>' +
+              '<div><small>日期</small><input type="date" value="' + escapeHtml(item.dateStr || getTodayStr()) + '" onchange="parsedBatchItems[' + idx + '].dateStr=this.value"></div>' +
+              '<div><small>備註</small><input type="text" value="' + escapeHtml(item.note || '') + '" onchange="parsedBatchItems[' + idx + '].note=this.value"></div>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+        '<button type="button" id="batchSaveBtn" class="submit-btn" onclick="submitBatchItems()">✅ 確認全部寫入庫存</button>';
+
+      parsedBatchItems.forEach(function(item, idx) {
+        var sel = document.getElementById('batchProd_' + idx);
+        if (sel) sel.value = item.productName || '';
+      });
+    }
+
+    function removeBatchItem(idx) {
+      parsedBatchItems.splice(idx, 1);
+      renderBatchPreview();
+    }
+
+    function submitBatchItems() {
+      if (!parsedBatchItems.length) return;
+      var btn = document.getElementById('batchSaveBtn');
+      btn.disabled = true;
+
+      var idx = 0;
+      function next() {
+        if (idx >= parsedBatchItems.length) {
+          btn.disabled = false;
+          btn.textContent = '✅ 確認全部寫入庫存';
+          parsedBatchItems = [];
+          clearAllAiImages();
+          document.getElementById('aiTextInput').value = '';
+          document.getElementById('batchPreviewArea').innerHTML = '';
+          loadData();
+          showToast('🎉 批次入庫全部寫入完成！');
+          return;
+        }
+        btn.textContent = '寫入中 (' + (idx + 1) + '/' + parsedBatchItems.length + ')...';
+        var item = parsedBatchItems[idx];
+        if (!item.productName) { idx++; next(); return; }
+
+        google.script.run
+          .withSuccessHandler(function() { idx++; next(); })
+          .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.textContent = '✅ 確認全部寫入庫存';
+            alert('第 ' + (idx + 1) + ' 筆寫入失敗：' + (err && err.message ? err.message : err));
+          })
+          .submitAction({
+            actionType: '新購入庫',
+            productName: item.productName,
+            dateStr: item.dateStr || getTodayStr(),
+            qty: item.qty || 1,
+            cost: item.cost || '',
+            expiryDate: item.expiryDate || '',
+            excludeAvg: false,
+            note: item.note || ''
+          });
+      }
+      next();
     }
 
     function setStatusFilter(filter, btn) {
       currentStatusFilter = filter;
-      document.querySelectorAll('.filter-chip').forEach(function (c) { c.classList.remove('active'); });
+      document.querySelectorAll('.filter-chip').forEach(function(c) { c.classList.remove('active'); });
       btn.classList.add('active');
       renderStatusList();
     }
 
+    function toggleCatExpand(catName) {
+      expandedCategories[catName] = !expandedCategories[catName];
+      renderStatusList();
+    }
+
+    function buildStoreLinksHtml(rawUrl) {
+      if (!rawUrl) return '';
+      var urls = String(rawUrl).split(/[\n,\s]+/).map(function(u) { return u.trim(); }).filter(function(u) { return u.indexOf('http') === 0; });
+      if (!urls.length) return '';
+      var html = '';
+      urls.forEach(function(u) {
+        var label = '🔗 購買連結';
+        if (u.indexOf('amazon.co.jp') !== -1) label = '🇯🇵 Amazon JP';
+        else if (u.indexOf('momoshop') !== -1) label = '🛍️ Momo';
+        else if (u.indexOf('pchome') !== -1) label = '📦 PChome';
+        else if (u.indexOf('shopee') !== -1) label = '🧡 蝦皮';
+        html += '<a class="buy-link" href="' + escapeHtml(u) + '" target="_blank" onclick="event.stopPropagation()">' + label + '</a> ';
+
+        var asinMatch = u.match(/amazon\.co\.jp\/(?:.*\/)?(?:dp|gp\/product)\/([A-Z0-9]{10})/i);
+        if (asinMatch && asinMatch[1]) {
+          html += '<a class="buy-link" href="https://keepa.com/product/5-' + asinMatch[1].toUpperCase() + '" target="_blank" onclick="event.stopPropagation()">📈 Keepa 歷史價</a> ';
+        }
+      });
+      return html;
+    }
+
     function renderStatusList() {
       var container = document.getElementById('statusList');
-      var orderWeight = function (s) {
-        return s.indexOf('🔴') !== -1 ? 1 : s.indexOf('🟡') !== -1 ? 2 : s.indexOf('🟢') !== -1 ? 3 : 4;
-      };
+      var orderWeight = function(s) { return s.indexOf('🔴') !== -1 ? 1 : s.indexOf('🟡') !== -1 ? 2 : s.indexOf('🟢') !== -1 ? 3 : 4; };
 
       var sorted = appData.categories.slice()
-        .filter(function (c) {
+        .filter(function(c) {
           if (currentStatusFilter === 'RED') return c.status.indexOf('🔴') !== -1;
           if (currentStatusFilter === 'YELLOW') return c.status.indexOf('🟡') !== -1;
           if (currentStatusFilter === 'GREEN') return c.status.indexOf('🟢') !== -1;
+          if (currentStatusFilter === 'BUY') return c.status.indexOf('⚪') !== -1;
           return true;
         })
-        .sort(function (a, b) { return orderWeight(a.status) - orderWeight(b.status); });
+        .sort(function(a, b) { return orderWeight(a.status) - orderWeight(b.status); });
 
-      if (sorted.length === 0) {
+      if (!sorted.length) {
         container.innerHTML = '<div class="card" style="text-align:center;color:#6B7280;">沒有符合條件的品類</div>';
         return;
       }
 
-      container.innerHTML = sorted.map(function (c) {
+      container.innerHTML = sorted.map(function(c) {
         var bgClass = c.status.indexOf('🔴') !== -1 ? 'bg-red' : c.status.indexOf('🟡') !== -1 ? 'bg-yellow' : c.status.indexOf('🟢') !== -1 ? 'bg-green' : 'bg-gray';
         var daysText = c.estDays === '-' ? '' : '｜預估剩 ' + c.estDays + ' 天';
-        var linkProd = appData.products.find(function (p) { return p.category === c.name && p.url; });
-        var linkHtml = linkProd ? '<a class="buy-link" href="' + linkProd.url + '" target="_blank">🔗 前往比價</a>' : '';
+        var isOpen = Boolean(expandedCategories[c.name]);
+        var skus = appData.products.filter(function(p) { return p.category === c.name; });
+        var hasUrl = skus.some(function(p) { return p.url && String(p.url).indexOf('http') !== -1; });
+        var linkBadge = hasUrl ? ' <span title="含購買連結">🔗</span>' : '';
 
-        return '<div class="status-item ' + bgClass + '">' +
-          '<div>' +
-            '<div class="status-title">' + c.status + ' ' + c.name + '</div>' +
-            '<div class="status-meta">未拆封：' + c.stockCount + ' 件（共 ' + c.stockTotal + ' ' + c.unit + '）' + daysText + '</div>' +
-            linkHtml +
+        var skuHtml = isOpen ? '<div class="sku-drawer">' + skus.map(function(p) {
+          var target = p.targetPrice ? '｜目標價 ' + escapeHtml(p.targetPrice) : '';
+          return '<div class="sku-row">' +
+            '<div><strong>' + escapeHtml(p.name) + '</strong>（剩 ' + p.currentStock + ' 件' + target + '）</div>' +
+            '<div style="margin-top:4px;">' + buildStoreLinksHtml(p.url) + '</div>' +
+          '</div>';
+        }).join('') + '</div>' : '';
+
+        return '<div class="status-item ' + bgClass + '" onclick="toggleCatExpand(\'' + escapeHtml(c.name).replace(/'/g, "\\'") + '\')">' +
+          '<div style="width:100%;">' +
+            '<div class="status-title"><span>' + escapeHtml(c.status) + ' ' + escapeHtml(c.name) + linkBadge + '</span><span style="font-size:12px;">' + (isOpen ? '▲' : '▼') + '</span></div>' +
+            '<div class="status-meta">未拆封：' + c.stockCount + ' 件（共 ' + c.stockTotal + ' ' + escapeHtml(c.unit) + '）' + daysText + '</div>' +
+            skuHtml +
           '</div>' +
         '</div>';
       }).join('');
@@ -958,26 +1384,28 @@ async function getActiveModels(apiKey) {
 
     function renderLogs() {
       var container = document.getElementById('logsList');
-      if (appData.recentLogs.length === 0) {
+      if (!appData.recentLogs || !appData.recentLogs.length) {
         container.innerHTML = '<div style="color:#6B7280;">尚無紀錄</div>';
         return;
       }
-      container.innerHTML = appData.recentLogs.map(function (l) {
-        var costText = l.cost ? ' ｜ NT$' + l.cost : '';
-        var noteText = l.note ? ' ｜ ' + l.note : '';
+      container.innerHTML = appData.recentLogs.map(function(l) {
         return '<div class="log-item">' +
-          '<div><strong>[' + l.action + ']</strong> ' + l.product + ' × ' + l.qty + '</div>' +
-          '<div style="font-size:12px;color:#6B7280;margin-top:2px;">' + (l.date || '無日期') + ' ｜ ' + l.category + costText + noteText + '</div>' +
+          '<div><strong>[' + escapeHtml(l.action) + ']</strong> ' + escapeHtml(l.product) + ' × ' + l.qty + '</div>' +
+          '<div style="font-size:12px;color:#6B7280;margin-top:2px;">' +
+            escapeHtml(l.date || '無日期') + ' ｜ ' + escapeHtml(l.category) +
+            (l.cost ? ' ｜ NT$' + l.cost : '') +
+            (l.note ? ' ｜ ' + escapeHtml(l.note) : '') +
+          '</div>' +
         '</div>';
       }).join('');
     }
 
     function switchTab(tab, btn) {
-      ['form', 'batch', 'status', 'logs'].forEach(function (t) {
+      ['form', 'batch', 'status', 'logs'].forEach(function(t) {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       });
-      document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
     }
   </script>
 </body>
