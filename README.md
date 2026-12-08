@@ -4,6 +4,18 @@
 
 針對「生活清潔用品、臉部身體保養品、保健食品與飲品」設計，解決網購囤貨族最常碰到的痛點：**「以為還有結果沒了」**、**「特價時不小心重複買太多」**、**「放到過期沒發現」**，以及「本品配大小補充包、多入組、換品牌試用很難算庫存」。
 
+
+## 📱 畫面預覽
+
+<img width="300" alt="手機操作介面截圖_快速登記" src="https://github.com/user-attachments/assets/255c1c92-d0f5-4bf5-853d-255b2b92f4c5" />
+
+<img width="300" alt="手機操作介面截圖_AI入庫" src="https://github.com/user-attachments/assets/5edbb76d-82d3-44ba-af87-1786a3c3269e" />
+
+<img width="300" alt="手機操作介面截圖_庫存燈號" src="https://github.com/user-attachments/assets/6596bbda-88d6-4e8e-8e02-3198b7d1e1bb" />
+
+<img width="300" alt="手機操作介面截圖_最近紀錄" src="https://github.com/user-attachments/assets/668e5a61-25ac-484c-828d-875c8cc7cc14" />
+
+
 ## ✨ 系統特色
 
 1. **免天天記帳（兩點式紀錄法）**：只需要在「新購入庫」、「拆封使用」、「用完」、「送出」或「報廢」時用手機點一下，系統就會自動算出個人真實的日均消耗量與預估剩餘天數（連保健食品吃一天休兩天、或劑量減半都能自動適應）。
