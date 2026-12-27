@@ -1,4 +1,4 @@
-# 🧴 家庭消耗品管理系統（Google 試算表 ＋ 手機網頁 ＋ Gemini AI 批次入庫）
+﻿# 🧴 家庭消耗品管理系統（Google 試算表 ＋ 手機網頁 ＋ Gemini AI 批次入庫）
 
 一套**完全零月費、免天天記帳、資料 100% 留在自己 Google 雲端**的個人／家庭消耗品庫存與預算管理系統。
 
@@ -42,8 +42,8 @@
 
 ### 步驟 1：複製範本到自己的 Google 雲端
 
-1. 打開公開範本試算表：https://docs.google.com/spreadsheets/d/1gfzLP6qc-B-Ym01aemG_KvvBgceLEEwlHilQgDcybA0/edit?usp=sharing
-2. 點選左上角 **「檔案」→「建立副本」**，儲存到你自己的 Google 雲端硬碟。
+1. 打開公開範本試算表：https://docs.google.com/spreadsheets/d/1gfzLP6qc-B-Ym01aemG_KvvBgceLEEwlHilQgDcybA0/copy
+2. 網址結尾為 `/copy`，開啟後會直接提示「建立副本」，確認即可儲存到你自己的 Google 雲端硬碟。
 3. 在「品類總覽」、「商品規格」清空示範資料並填入自己的品項，並在「紀錄」分頁用 **`初始盤點`** 填入目前未拆封的庫存件數（可依需求填入日期、未開封/開封後效期月數）。
 
 這裡可以給予Gemini，請AI幫你建立屬於你的資料庫，以下是範例指令，只要調整最後面的商品就好
@@ -87,7 +87,7 @@
 ### 步驟 4：（選用）啟用手機相機條碼掃描
 
 1. 因 Google Apps Script 安全沙盒限制網頁內直接開啟相機，本專案另外提供輕量掃碼頁 `scanner.html`（內建連續 3 幀一致防誤讀機制）。
-2. Fork 本專案並開啟 **GitHub Pages**，將 `scanner.html` 裡的 `GAS_URL` 換成步驟 2 產出的 `/exec` 網址。
+2. Fork 本專案並開啟 **GitHub Pages**。`scanner.html` 不含任何網址：第一次開啟時會提示貼上步驟 2 產出的 `/exec` 網址，並只記在你手機瀏覽器的 `localStorage`（也可用 `scanner.html?gas=<你的/exec網址>` 帶入）。
 3. 在 `Index.html` 的 `SCANNER_URL` 填入你的 GitHub Pages `scanner.html` 網址（或第一次點右上角 **「📷 掃碼」** 時依提示貼上一次即可記住），就能用手機相機掃條碼入庫或綁定條碼！
 
 

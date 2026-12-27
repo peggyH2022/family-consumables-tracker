@@ -20,8 +20,20 @@
   <div class="hint">連續辨識 3 次一致後會自動跳回庫存系統</div>
 
   <script>
-    // 👇 請保留你原本的 Apps Script 正式部署網址 (/exec 結尾)
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxw0SPL86OudR7FHGR-wOwqj4fNGLng2d5-t3Vp54Zi7rRlqAd5fAzm8BTlrKyiApeR/exec';
+    // Apps Script 正式部署網址 (/exec 結尾)：不寫死在程式碼中。
+    // 讀取順序：網址參數 ?gas=... → 瀏覽器 localStorage → 首次使用時提示輸入一次
+    function resolveGasUrl() {
+      const KEY = 'gas_exec_url';
+      let url = new URLSearchParams(location.search).get('gas') || '';
+      if (!url) url = localStorage.getItem(KEY) || '';
+      if (url.indexOf('https://script.google.com/') !== 0) {
+        url = (prompt('請貼上你的 Apps Script 網頁應用程式網址（/exec 結尾，設定一次即可）：') || '').trim();
+      }
+      if (url.indexOf('https://script.google.com/') !== 0) return '';
+      localStorage.setItem(KEY, url);
+      return url;
+    }
+    const GAS_URL = resolveGasUrl();
 
     let lastCode = '';
     let matchCount = 0;

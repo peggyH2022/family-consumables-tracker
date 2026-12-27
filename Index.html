@@ -425,6 +425,19 @@
         </select>
 
         <label for="productSelect">選擇商品</label>
+        <div id="inUseOnlyGroup" class="hidden" style="margin:6px 0 8px 0;">
+  <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;">
+    <input type="checkbox" id="onlyInUseToggle" checked onchange="onOnlyInUseToggleChange()">
+    <span>僅顯示「使用中」商品（取消勾選可顯示全部）</span>
+  </label>
+</div>
+<div id="backfillGroup" class="hidden" style="margin:6px 0 8px 0;">
+  <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#374151;cursor:pointer;">
+    <input type="checkbox" id="backfillCheck" onchange="onBackfillToggleChange()">
+    <span>補登（不扣減未拆封庫存，僅補記開封日期）</span>
+  </label>
+</div>
+
         <select id="productSelect" onchange="onProductChange()"></select>
 
         <div id="productInfo" class="info-pill hidden"></div>
@@ -502,6 +515,24 @@
 
     <!-- 分頁 3：庫存燈號 -->
     <div id="tab-status" class="hidden">
+      <div class="card" id="jpTripCard">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer;" onclick="toggleJapanPlanBox()">
+          <div>
+            <div style="font-weight:700; font-size:15px; color:var(--primary);">🇯🇵 赴日旅遊採購估算</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">依品類總庫存、日均耗速與效期上限試算</div>
+          </div>
+          <span id="jpTripToggleText" style="font-size:12px; color:var(--primary); font-weight:600;">展開 ▼</span>
+        </div>
+        <div id="jpTripBody" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
+          <label for="jpTripDaysInput" style="margin-top:0;">預計採購涵蓋天數（預設半年 180 天）</label>
+          <input type="number" id="jpTripDaysInput" value="180" min="1" step="1">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+            <button type="button" id="jpLoadBtn" class="secondary-btn" style="margin-top:0;" onclick="loadJapanTripPlan()">🔍 網頁試算清單</button>
+            <button type="button" id="jpEmailBtn" class="submit-btn" style="margin-top:0; padding:10px 12px; font-size:14px;" onclick="sendJapanTripEmail()">✉️ 寄送到 Email</button>
+          </div>
+          <div id="jpTripResultArea" style="margin-top:12px;"></div>
+        </div>
+      </div>
       <div id="expiryAlertCard" class="card"></div>
       <div class="filter-bar">
         <button type="button" class="filter-chip active" onclick="setStatusFilter('ALL', this)">全部</button>
@@ -531,10 +562,23 @@
 
     var appData = { categories: [], products: [], inUseMap: {}, recentLogs: [], expiryAlerts: [] };
     var currentAction = '用完並開新';
+    var barcodePinnedProduct = '';
+    var forceShowAllForBind = false;
     var currentStatusFilter = 'ALL';
     var aiSelectedImages = [];
     var parsedBatchItems = [];
     var expandedCategories = {};
+
+    function onBackfillToggleChange() {
+      var backfillEl = document.getElementById('backfillCheck');
+      var isBackfill = Boolean(backfillEl && backfillEl.checked && currentAction === '開封使用');
+      var qtyGroup = document.getElementById('qtyGroup');
+      if (qtyGroup) {
+        qtyGroup.classList.toggle('hidden', currentAction === '用完並開新' || isBackfill);
+      }
+      filterProducts();
+      updateQtyHint();
+    }
 
     function getTodayStr() {
       var today = new Date();
@@ -656,12 +700,31 @@
         });
       }
 
-      // 已開封商品：到期前 15 天內才提醒
+      // 已開封商品：到期前 15 天內才提醒（含 openedMonths 推算與紀錄 K 欄明確過期日）
       (appData.products || []).forEach(function(p) {
         var openDate = appData.inUseMap ? appData.inUseMap[p.name] : '';
+        if (!openDate) return;
+
+        var exp = '';
+        var explicitNote = '';
+        if (Array.isArray(appData.recentLogs)) {
+          for (var i = 0; i < appData.recentLogs.length; i++) {
+            var lg = appData.recentLogs[i];
+            if (lg && lg.product === p.name && lg.action === '開封使用' && lg.expiryDate) {
+              exp = lg.expiryDate;
+              explicitNote = '明確過期日';
+              break;
+            }
+          }
+        }
+
         var openMonths = Number(p.openedMonths || p.openMonths || p.afterOpenMonths || p.openedExpMonths || 0);
-        if (openDate && openMonths > 0) {
-          var exp = addMonthsStr(openDate, openMonths);
+        if (!exp && openMonths > 0) {
+          exp = addMonthsStr(openDate, openMonths);
+          explicitNote = '開封後 ' + openMonths + ' 個月';
+        }
+
+        if (exp) {
           var dLeft = diffDaysFromToday(exp);
           if (dLeft !== null && dLeft <= 15) {
             var key = p.name + '|' + exp + '|已開封效期';
@@ -673,7 +736,7 @@
                 daysLeft: dLeft,
                 level: dLeft < 0 ? 'EXPIRED' : 'URGENT',
                 badge: dLeft < 0 ? '🔴 已過期 ' + Math.abs(dLeft) + ' 天' : '🟠 剩 ' + dLeft + ' 天到期',
-                label: p.name + '（開封後 ' + openMonths + ' 個月，到期日 ' + exp + '）'
+                label: p.name + '（' + explicitNote + '，到期日 ' + exp + '）'
               });
             }
           }
@@ -768,16 +831,31 @@
       var unmatchedBox = document.getElementById('unmatchedBarcodeBox');
 
       if (matched) {
+        forceShowAllForBind = false;
+        barcodePinnedProduct = matched.name;
         document.getElementById('searchInput').value = '';
         document.getElementById('categoryFilter').value = '';
         filterProducts();
         document.getElementById('productSelect').value = matched.name;
         onProductChange();
-        box.innerHTML = '✅ 已掃描條碼 <strong>' + escapeHtml(code) + '</strong>，自動選取：<strong>' + escapeHtml(matched.name) + '</strong>';
+
+        var isFinishAction = (currentAction === '用完' || currentAction === '用完並開新');
+        var isInUse = Boolean(appData.inUseMap && appData.inUseMap[matched.name]);
+        var warnHtml = (isFinishAction && !isInUse)
+          ? '<div style="margin-top:4px;font-size:12px;color:#B45309;">⚠️ 此商品目前無「使用中」紀錄，請確認是要「新購入庫」、「開封使用」或補登「用完」。</div>'
+          : '';
+
+        box.innerHTML = '✅ 已掃描條碼 <strong>' + escapeHtml(code) + '</strong>，自動選取：<strong>' + escapeHtml(matched.name) + '</strong>' + warnHtml;
         box.className = 'barcode-banner matched';
         box.classList.remove('hidden');
         unmatchedBox.classList.add('hidden');
       } else {
+        barcodePinnedProduct = '';
+        forceShowAllForBind = true;
+        var toggleEl = document.getElementById('onlyInUseToggle');
+        if (toggleEl) toggleEl.checked = false;
+        filterProducts();
+
         box.innerHTML = '🔍 掃描到新條碼 <strong>' + escapeHtml(code) + '</strong>（尚未綁定任何商品）。請在下方選擇商品後「僅綁定」或直接「新購入庫」：';
         box.className = 'barcode-banner unmatched';
         box.classList.remove('hidden');
@@ -785,7 +863,6 @@
         unmatchedBox.classList.remove('hidden');
       }
     }
-
     function openScanner() {
       var url = SCANNER_URL;
       if (!url || url.indexOf('http') !== 0) {
@@ -819,6 +896,8 @@
             return;
           }
           if (res && res.data) appData = res.data;
+          forceShowAllForBind = false;
+          barcodePinnedProduct = productName;
           filterProducts();
           document.getElementById('productSelect').value = productName;
           onProductChange();
@@ -849,7 +928,37 @@
     }
 
     function onCategoryChange() { filterProducts(); }
+function getEarliestExp(pName) {
+      return appData.earliestExpMap ? appData.earliestExpMap[pName] : null;
+    }
 
+    function sortFefoProducts(list) {
+      return list.slice().sort(function(a, b) {
+        var aHas = a.currentStock > 0 ? 1 : 0;
+        var bHas = b.currentStock > 0 ? 1 : 0;
+        if (aHas !== bHas) return bHas - aHas;
+        if (aHas === 1) {
+          var aExp = getEarliestExp(a.name);
+          var bExp = getEarliestExp(b.name);
+          if (aExp && !bExp) return -1;
+          if (!aExp && bExp) return 1;
+          if (aExp && bExp && aExp.expDate !== bExp.expDate) {
+            return aExp.expDate.localeCompare(bExp.expDate);
+          }
+        }
+        return 0;
+      });
+    }
+
+    function formatExpOptionSuffix(p) {
+      if (p.currentStock <= 0) return '';
+      var exp = getEarliestExp(p.name);
+      if (!exp || !exp.expDate) return '';
+      if (exp.daysLeft < 0) return ' [🔴 已過期 ' + Math.abs(exp.daysLeft) + ' 天]';
+      if (exp.daysLeft <= 30) return ' [🟠 效期 ' + exp.expDate + '・剩' + exp.daysLeft + '天]';
+      return ' [📅 效期 ' + exp.expDate + ']';
+    }
+    
     function filterProducts() {
       var keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       var cat = document.getElementById('categoryFilter').value;
@@ -857,22 +966,43 @@
       var prevVal = sel.value;
       sel.innerHTML = '';
 
-      var filtered = appData.products.filter(function(p) {
+      var isFinishAction = (currentAction === '用完' || currentAction === '用完並開新');
+      var isOpenAction = (currentAction === '開封使用');
+      var toggleEl = document.getElementById('onlyInUseToggle');
+      var onlyInUse = isFinishAction && (!toggleEl || toggleEl.checked) && !forceShowAllForBind;
+      var backfillEl = document.getElementById('backfillCheck');
+      var isBackfillOpen = Boolean(isOpenAction && backfillEl && backfillEl.checked);
+
+      var filtered = sortFefoProducts(appData.products.filter(function(p) {
         var matchCat = !cat || p.category === cat;
         var matchKey = !keyword || p.name.toLowerCase().indexOf(keyword) !== -1 || p.category.toLowerCase().indexOf(keyword) !== -1;
-        return matchCat && matchKey;
-      });
+        var isInUse = Boolean(appData.inUseMap && appData.inUseMap[p.name]);
+        var isPinned = Boolean(barcodePinnedProduct && p.name === barcodePinnedProduct);
+        var matchInUse = !onlyInUse || isInUse || isPinned;
+        var matchStock = !isOpenAction || isBackfillOpen || forceShowAllForBind || p.currentStock > 0 || isPinned;
+        return matchCat && matchKey && matchInUse && matchStock;
+      }));
 
-      filtered.forEach(function(p) {
-        var opt = document.createElement('option');
-        opt.value = p.name;
-        var inUse = appData.inUseMap && appData.inUseMap[p.name] ? ' (使用中)' : '';
-        opt.textContent = p.name + ' [剩 ' + p.currentStock + ']' + inUse;
-        sel.appendChild(opt);
-      });
+      if (!filtered.length) {
+        var emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = onlyInUse
+          ? '-- 目前無使用中商品（可取消上方勾選顯示全部）--'
+          : (isOpenAction ? '-- 目前無可開封的庫存商品 --' : '-- 查無符合條件的商品 --');
+        sel.appendChild(emptyOpt);
+      } else {
+        filtered.forEach(function(p) {
+          var opt = document.createElement('option');
+          opt.value = p.name;
+          var inUse = appData.inUseMap && appData.inUseMap[p.name] ? ' (使用中)' : '';
+          var expSuffix = isFinishAction ? '' : formatExpOptionSuffix(p);
+          opt.textContent = p.name + ' [剩 ' + p.currentStock + ']' + expSuffix + inUse;
+          sel.appendChild(opt);
+        });
 
-      if (prevVal && filtered.some(function(p) { return p.name === prevVal; })) {
-        sel.value = prevVal;
+        if (prevVal && filtered.some(function(p) { return p.name === prevVal; })) {
+          sel.value = prevVal;
+        }
       }
       onProductChange();
     }
@@ -884,37 +1014,74 @@
 
       if (!prod) {
         infoEl.classList.add('hidden');
+        var emptyNextSel = document.getElementById('nextProductSelect');
+        if (emptyNextSel) emptyNextSel.innerHTML = '';
         return;
       }
 
       var inUseDate = appData.inUseMap ? appData.inUseMap[prod.name] : '';
       var openMonths = Number(prod.openedMonths || prod.openMonths || prod.afterOpenMonths || prod.openedExpMonths || 0);
+      var exp = '';
+
+      if (inUseDate && Array.isArray(appData.recentLogs)) {
+        for (var i = 0; i < appData.recentLogs.length; i++) {
+          var lg = appData.recentLogs[i];
+          if (lg && lg.product === prod.name && lg.action === '開封使用' && lg.expiryDate) {
+            exp = lg.expiryDate;
+            break;
+          }
+        }
+      }
+      if (!exp && inUseDate && openMonths > 0) {
+        exp = addMonthsStr(inUseDate, openMonths);
+      }
+
       var expText = '';
-      if (inUseDate && openMonths > 0) {
-        var exp = addMonthsStr(inUseDate, openMonths);
+      if (inUseDate && exp) {
         var dLeft = diffDaysFromToday(exp);
         if (dLeft !== null) {
           expText = dLeft < 0
-            ? '｜<strong style="color:#DC2626;">已過期 ' + Math.abs(dLeft) + ' 天</strong>'
-            : (dLeft <= 15 ? '｜<strong style="color:#D97706;">剩 ' + dLeft + ' 天到期</strong>' : '｜開封到期 ' + exp);
+            ? '｜<strong style="color:#DC2626;">已過期 ' + Math.abs(dLeft) + ' 天（' + escapeHtml(exp) + '）</strong>'
+            : (dLeft <= 15 ? '｜<strong style="color:#D97706;">剩 ' + dLeft + ' 天到期（' + escapeHtml(exp) + '）</strong>' : '｜開封到期 ' + escapeHtml(exp));
         }
       }
 
-      infoEl.innerHTML = '<span>品類：<strong>' + escapeHtml(prod.category) + '</strong>｜未拆封：<strong>' + prod.currentStock + '</strong></span>' +
+      var unopenExp = prod.currentStock > 0 ? getEarliestExp(prod.name) : null;
+      var unopenText = '';
+      if (unopenExp && unopenExp.expDate) {
+        var uColor = unopenExp.daysLeft < 0 ? '#DC2626' : (unopenExp.daysLeft <= 30 ? '#D97706' : '#4B5563');
+        var uLabel = unopenExp.daysLeft < 0 ? '已過期 ' + Math.abs(unopenExp.daysLeft) + ' 天' : '剩 ' + unopenExp.daysLeft + ' 天';
+        unopenText = '｜未開封最快到期：<span style="color:' + uColor + ';font-weight:bold;">' + escapeHtml(unopenExp.expDate) + '（' + uLabel + '）</span>';
+      }
+
+      infoEl.innerHTML = '<span>品類：<strong>' + escapeHtml(prod.category) + '</strong>｜未拆封：<strong>' + prod.currentStock + '</strong>' + unopenText + '</span>' +
         '<span>' + (inUseDate ? '使用中（自 ' + escapeHtml(inUseDate) + '）' : '目前無使用中紀錄') + expText + '</span>';
       infoEl.classList.remove('hidden');
 
       var nextSel = document.getElementById('nextProductSelect');
       nextSel.innerHTML = '';
-      appData.products
-        .filter(function(p) { return p.category === prod.category; })
-        .forEach(function(p) {
+      var nextList = sortFefoProducts(appData.products.filter(function(p) {
+        return p.category === prod.category && p.currentStock > 0;
+      }));
+
+      if (!nextList.length) {
+        var noStockOpt = document.createElement('option');
+        noStockOpt.value = '';
+        noStockOpt.textContent = '-- 此品類目前無未拆封庫存 --';
+        nextSel.appendChild(noStockOpt);
+      } else {
+        nextList.forEach(function(p) {
           var opt = document.createElement('option');
           opt.value = p.name;
-          opt.textContent = p.name + ' [剩 ' + p.currentStock + ']';
+          opt.textContent = p.name + ' [剩 ' + p.currentStock + ']' + formatExpOptionSuffix(p);
           nextSel.appendChild(opt);
         });
-      nextSel.value = prod.name;
+        if (nextList.some(function(p) { return p.name === prod.name; })) {
+          nextSel.value = prod.name;
+        } else {
+          nextSel.selectedIndex = 0;
+        }
+      }
       updateQtyHint();
     }
 
@@ -932,6 +1099,15 @@
       }
     }
 
+    function onOnlyInUseToggleChange() {
+      forceShowAllForBind = false;
+      var toggleEl = document.getElementById('onlyInUseToggle');
+      if (toggleEl && toggleEl.checked) {
+        barcodePinnedProduct = '';
+      }
+      filterProducts();
+    }
+
     function setAction(action, btn) {
       currentAction = action;
       document.querySelectorAll('.action-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -940,9 +1116,32 @@
       document.getElementById('nextProductGroup').classList.toggle('hidden', action !== '用完並開新');
       document.getElementById('costGroup').classList.toggle('hidden', action !== '新購入庫');
       document.getElementById('expiryGroup').classList.toggle('hidden', action !== '新購入庫');
-      document.getElementById('qtyGroup').classList.toggle('hidden', action === '用完並開新');
       document.getElementById('excludeGroup').classList.toggle('hidden', action === '新購入庫' || action === '開封使用' || action === '送出' || action === '報廢');
       document.getElementById('qtyLabel').textContent = action === '新購入庫' ? '購入組數／件數' : '件數';
+
+      var isFinishAction = (action === '用完' || action === '用完並開新');
+      var inUseGroup = document.getElementById('inUseOnlyGroup');
+      var toggleEl = document.getElementById('onlyInUseToggle');
+      if (inUseGroup) {
+        inUseGroup.classList.toggle('hidden', !isFinishAction);
+      }
+      if (isFinishAction && toggleEl && !forceShowAllForBind) {
+        toggleEl.checked = true;
+      }
+
+      var backfillGroup = document.getElementById('backfillGroup');
+      var backfillEl = document.getElementById('backfillCheck');
+      if (backfillGroup) {
+        backfillGroup.classList.toggle('hidden', action !== '開封使用');
+      }
+      if (action !== '開封使用' && backfillEl) {
+        backfillEl.checked = false;
+      }
+
+      var isBackfill = Boolean(backfillEl && backfillEl.checked && action === '開封使用');
+      document.getElementById('qtyGroup').classList.toggle('hidden', action === '用完並開新' || isBackfill);
+
+      filterProducts();
       updateQtyHint();
     }
 
@@ -964,6 +1163,7 @@
         expiryDate: document.getElementById('expiryDateInput').value,
         excludeAvg: document.getElementById('excludeCheck').checked,
         note: document.getElementById('noteInput').value,
+        isBackfill: document.getElementById('backfillCheck') ? document.getElementById('backfillCheck').checked : false,
         barcode: document.getElementById('unmatchedBarcodeBox').classList.contains('hidden') ? '' : document.getElementById('unmatchedBarcodeInput').value.trim()
       };
 
@@ -980,6 +1180,8 @@
           document.getElementById('excludeCheck').checked = false;
           document.getElementById('noteInput').value = '';
           document.getElementById('unmatchedBarcodeBox').classList.add('hidden');
+          if (document.getElementById('backfillCheck')) document.getElementById('backfillCheck').checked = false;
+          if (currentAction === '開封使用') document.getElementById('qtyGroup').classList.remove('hidden');
           btn.disabled = false;
           btn.textContent = '送出紀錄';
           showToast('✅ 已成功寫入紀錄並更新消耗估算！');
@@ -1322,11 +1524,14 @@
       if (!urls.length) return '';
       var html = '';
       urls.forEach(function(u) {
+        var lower = u.toLowerCase();
         var label = '🔗 購買連結';
-        if (u.indexOf('amazon.co.jp') !== -1) label = '🇯🇵 Amazon JP';
-        else if (u.indexOf('momoshop') !== -1) label = '🛍️ Momo';
-        else if (u.indexOf('pchome') !== -1) label = '📦 PChome';
-        else if (u.indexOf('shopee') !== -1) label = '🧡 蝦皮';
+        if (lower.indexOf('amazon.co.jp') !== -1) label = '🇯🇵 Amazon JP';
+        else if (lower.indexOf('tw.sugisugi-store.com') !== -1) label = '🇯🇵 SUGI 藥妝';
+        else if (lower.indexOf('dkglobal-daikokudrug.com') !== -1) label = '🇯🇵 大國藥妝';
+        else if (lower.indexOf('momoshop') !== -1) label = '🛍️ Momo';
+        else if (lower.indexOf('pchome') !== -1) label = '📦 PChome';
+        else if (lower.indexOf('shopee') !== -1) label = '🧡 蝦皮';
         html += '<a class="buy-link" href="' + escapeHtml(u) + '" target="_blank" onclick="event.stopPropagation()">' + label + '</a> ';
 
         var asinMatch = u.match(/amazon\.co\.jp\/(?:.*\/)?(?:dp|gp\/product)\/([A-Z0-9]{10})/i);
@@ -1339,9 +1544,131 @@
 
     function renderStatusList() {
       var container = document.getElementById('statusList');
-      var orderWeight = function(s) { return s.indexOf('🔴') !== -1 ? 1 : s.indexOf('🟡') !== -1 ? 2 : s.indexOf('🟢') !== -1 ? 3 : 4; };
+      var orderWeight = function(s) {
+        return s.indexOf('🔴') !== -1 ? 1 : s.indexOf('🟡') !== -1 ? 2 : s.indexOf('🟢') !== -1 ? 3 : 4;
+      };
 
-      var sorted = appData.categories.slice()
+      function getSkuReliableDays(c, p) {
+        if (c.dailyRate && c.dailyRate > 0 && p.unitQty > 0) {
+          return Math.max(1, Math.round(p.unitQty / c.dailyRate));
+        }
+        if (c.group === '食物與保健') {
+          var name = String(p.name || '');
+          var mDay = name.match(/(\d+)\s*日分/);
+          if (mDay && Number(mDay[1]) > 0) return Number(mDay[1]);
+          var mPack = name.match(/(\d+)\s*[包份入]/);
+          if (mPack && Number(mPack[1]) > 0) return Number(mPack[1]);
+        }
+        return null;
+      }
+
+      function getSkuHoardDaysPerUnit(c, p) {
+        var reliable = getSkuReliableDays(c, p);
+        return reliable !== null ? reliable : 90;
+      }
+
+      function getSkuInUseRemDays(p, daysPerUnit) {
+        if (!daysPerUnit || daysPerUnit <= 0) return 0;
+        var openDate = appData.inUseMap ? appData.inUseMap[p.name] : '';
+        if (!openDate) return 0;
+        var diff = diffDaysFromToday(openDate);
+        if (diff === null) return 0;
+        var openedDays = Math.max(0, -diff);
+        return Math.max(0, daysPerUnit - openedDays);
+      }
+
+      function getCategoryDaysInfo(c) {
+        var skus = appData.products.filter(function(p) { return p.category === c.name; });
+        var hasSheetDays = (c.estDays !== '-' && c.estDays !== '' && c.estDays !== null && c.estDays !== undefined && !isNaN(Number(c.estDays)));
+        var unopenedDays = 0;
+        var inUseRemTotal = 0;
+        var hasAnyReliable = false;
+
+        if (hasSheetDays) {
+          hasAnyReliable = true;
+          unopenedDays = Math.max(0, Number(c.estDays));
+          skus.forEach(function(p) {
+            var dpu = getSkuReliableDays(c, p);
+            if (dpu !== null) {
+              inUseRemTotal += getSkuInUseRemDays(p, dpu);
+            }
+          });
+          return {
+            days: unopenedDays + inUseRemTotal,
+            inUseRemDays: inUseRemTotal,
+            isFallback: false
+          };
+        }
+
+        skus.forEach(function(p) {
+          var dpu = getSkuReliableDays(c, p);
+          if (dpu === null) return;
+          hasAnyReliable = true;
+          inUseRemTotal += getSkuInUseRemDays(p, dpu);
+          unopenedDays += Math.max(0, Number(p.currentStock) || 0) * dpu;
+        });
+
+        if (hasAnyReliable) {
+          return {
+            days: unopenedDays + inUseRemTotal,
+            inUseRemDays: inUseRemTotal,
+            isFallback: true
+          };
+        }
+        return null;
+      }
+
+      function getHoardCapHtml(c, p, catDaysInfo, skus) {
+        var MAX_HOARD_DAYS = 120;
+        var EXPIRY_BUFFER_DAYS = 30;
+        var daysPerUnit = getSkuHoardDaysPerUnit(c, p);
+        var packMultiplier = Math.max(1, Number(p.inMultiplier) || 1);
+        var packDays = daysPerUnit * packMultiplier;
+
+        var catTotalRemDays = 0;
+        if (catDaysInfo !== null) {
+          catTotalRemDays = catDaysInfo.days;
+        } else {
+          skus.forEach(function(s) {
+            var sDpu = getSkuHoardDaysPerUnit(c, s);
+            catTotalRemDays += getSkuInUseRemDays(s, sDpu) + Math.max(0, Number(s.currentStock) || 0) * sDpu;
+          });
+        }
+
+        var expCapDays = Infinity;
+        var capDays = MAX_HOARD_DAYS;
+        var limitReason = '上限 120 天';
+        if (p.unopenedMonths && p.unopenedMonths > 0) {
+          expCapDays = Math.max(0, p.unopenedMonths * 30 - EXPIRY_BUFFER_DAYS);
+          if (expCapDays < MAX_HOARD_DAYS) {
+            capDays = expCapDays;
+            limitReason = '效期 ' + p.unopenedMonths + ' 月扣 30 天緩衝';
+          }
+        }
+
+        var availDays = Math.max(0, capDays - catTotalRemDays);
+        var maxUnits = Math.floor(availDays / daysPerUnit);
+        var maxPacks = Math.floor(maxUnits / packMultiplier);
+
+        if (maxPacks >= 1) {
+          if (packMultiplier > 1) {
+            return '<div style="margin-top:3px;font-size:12px;color:#0F6B57;">🛡️ 囤貨上限：最多 ' + maxPacks + ' 組（' + (maxPacks * packMultiplier) + ' 件，' + limitReason + '）</div>';
+          }
+          return '<div style="margin-top:3px;font-size:12px;color:#0F6B57;">🛡️ 囤貨上限：最多 ' + maxPacks + ' 件（' + limitReason + '）</div>';
+        }
+
+        if (catTotalRemDays < MAX_HOARD_DAYS && (catTotalRemDays + packDays) <= expCapDays) {
+          var afterDays = catTotalRemDays + packDays;
+          if (packMultiplier > 1) {
+            return '<div style="margin-top:3px;font-size:12px;color:#0F6B57;">🛡️ 囤貨上限：最多 1 組（' + packMultiplier + ' 件，買完約 ' + afterDays + ' 天，僅限 1 組）</div>';
+          }
+          return '<div style="margin-top:3px;font-size:12px;color:#0F6B57;">🛡️ 囤貨上限：最多 1 件（買完約 ' + afterDays + ' 天，僅限 1 件）</div>';
+        }
+
+        return '<div style="margin-top:3px;font-size:12px;color:#B45309;">🛡️ 囤貨上限：0 組（已達' + limitReason + '，暫不建議囤貨）</div>';
+      }
+
+      var items = appData.categories.slice()
         .filter(function(c) {
           if (currentStatusFilter === 'RED') return c.status.indexOf('🔴') !== -1;
           if (currentStatusFilter === 'YELLOW') return c.status.indexOf('🟡') !== -1;
@@ -1349,25 +1676,80 @@
           if (currentStatusFilter === 'BUY') return c.status.indexOf('⚪') !== -1;
           return true;
         })
-        .sort(function(a, b) { return orderWeight(a.status) - orderWeight(b.status); });
+        .map(function(c) {
+          return { cat: c, daysInfo: getCategoryDaysInfo(c) };
+        })
+        .sort(function(a, b) {
+          var aUrgent = (a.daysInfo !== null && a.daysInfo.days < 90) ? 1 : 0;
+          var bUrgent = (b.daysInfo !== null && b.daysInfo.days < 90) ? 1 : 0;
 
-      if (!sorted.length) {
+          // 第一層：預估天數 < 90 天者優先，依天數由少至多 -> 庫存件數由少至多
+          if (aUrgent !== bUrgent) return bUrgent - aUrgent;
+          if (aUrgent === 1) {
+            if (a.daysInfo.days !== b.daysInfo.days) {
+              return a.daysInfo.days - b.daysInfo.days;
+            }
+            var usDiff = (Number(a.cat.stockCount) || 0) - (Number(b.cat.stockCount) || 0);
+            if (usDiff !== 0) return usDiff;
+            return String(a.cat.name || '').localeCompare(String(b.cat.name || ''));
+          }
+
+          // 第二層（無天數或 >= 90 天）：燈號 -> 預估天數（有天數優先）-> 庫存件數
+          var wDiff = orderWeight(a.cat.status) - orderWeight(b.cat.status);
+          if (wDiff !== 0) return wDiff;
+
+          var aHas = a.daysInfo !== null ? 1 : 0;
+          var bHas = b.daysInfo !== null ? 1 : 0;
+          if (aHas !== bHas) return bHas - aHas;
+
+          if (aHas === 1 && a.daysInfo.days !== b.daysInfo.days) {
+            return a.daysInfo.days - b.daysInfo.days;
+          }
+
+          var sDiff = (Number(a.cat.stockCount) || 0) - (Number(b.cat.stockCount) || 0);
+          if (sDiff !== 0) return sDiff;
+
+          return String(a.cat.name || '').localeCompare(String(b.cat.name || ''));
+        });
+
+      if (!items.length) {
         container.innerHTML = '<div class="card" style="text-align:center;color:#6B7280;">沒有符合條件的品類</div>';
         return;
       }
 
-      container.innerHTML = sorted.map(function(c) {
+      container.innerHTML = items.map(function(entry) {
+        var c = entry.cat;
+        var daysInfo = entry.daysInfo;
         var bgClass = c.status.indexOf('🔴') !== -1 ? 'bg-red' : c.status.indexOf('🟡') !== -1 ? 'bg-yellow' : c.status.indexOf('🟢') !== -1 ? 'bg-green' : 'bg-gray';
-        var daysText = c.estDays === '-' ? '' : '｜預估剩 ' + c.estDays + ' 天';
+        var daysText = '';
+        if (daysInfo !== null) {
+          var inUseNote = daysInfo.inUseRemDays > 0 ? '（含使用中）' : '';
+          daysText = daysInfo.isFallback
+            ? ('｜預估剩約 ' + daysInfo.days + ' 天' + inUseNote)
+            : ('｜預估剩 ' + daysInfo.days + ' 天' + inUseNote);
+        }
         var isOpen = Boolean(expandedCategories[c.name]);
-        var skus = appData.products.filter(function(p) { return p.category === c.name; });
+        var skus = sortFefoProducts(appData.products.filter(function(p) { return p.category === c.name; }));
         var hasUrl = skus.some(function(p) { return p.url && String(p.url).indexOf('http') !== -1; });
         var linkBadge = hasUrl ? ' <span title="含購買連結">🔗</span>' : '';
+        var expSkusCount = skus.filter(function(p) { return p.currentStock > 0 && getEarliestExp(p.name); }).length;
 
-        var skuHtml = isOpen ? '<div class="sku-drawer">' + skus.map(function(p) {
+        var skuHtml = isOpen ? '<div class="sku-drawer">' + skus.map(function(p, idx) {
           var target = p.targetPrice ? '｜目標價 ' + escapeHtml(p.targetPrice) : '';
+          var exp = p.currentStock > 0 ? getEarliestExp(p.name) : null;
+          var expHtml = '';
+          if (exp && exp.expDate) {
+            var expColor = exp.daysLeft < 0 ? '#DC2626' : (exp.daysLeft <= 30 ? '#D97706' : '#4B5563');
+            var expIcon = exp.daysLeft < 0 ? '🔴' : (exp.daysLeft <= 30 ? '🟠' : '📅');
+            var expDayStr = exp.daysLeft < 0 ? '已過期 ' + Math.abs(exp.daysLeft) + ' 天' : '剩 ' + exp.daysLeft + ' 天';
+            var fefoTag = (idx === 0 && expSkusCount >= 2) ? ' <span style="background:#FEF3C7;color:#92400E;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:bold;">👉 優先開用</span>' : '';
+            expHtml = '<div style="margin-top:3px;font-size:12px;color:' + expColor + ';">' + expIcon + ' 最早到期：' + escapeHtml(exp.expDate) + '（' + expDayStr + '）' + fefoTag + '</div>';
+          }
+          var hoardHtml = getHoardCapHtml(c, p, daysInfo, skus);
           return '<div class="sku-row">' +
             '<div><strong>' + escapeHtml(p.name) + '</strong>（剩 ' + p.currentStock + ' 件' + target + '）</div>' +
+            expHtml +
+            hoardHtml +
             '<div style="margin-top:4px;">' + buildStoreLinksHtml(p.url) + '</div>' +
           '</div>';
         }).join('') + '</div>' : '';
@@ -1381,6 +1763,7 @@
         '</div>';
       }).join('');
     }
+
 
     function renderLogs() {
       var container = document.getElementById('logsList');
@@ -1406,6 +1789,154 @@
       });
       document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
       if (btn) btn.classList.add('active');
+    }
+
+    function toggleJapanPlanBox() {
+      var body = document.getElementById('jpTripBody');
+      var txt = document.getElementById('jpTripToggleText');
+      var isHidden = body.classList.toggle('hidden');
+      txt.textContent = isHidden ? '展開 ▼' : '收合 ▲';
+    }
+
+    function loadJapanTripPlan() {
+      var days = Number(document.getElementById('jpTripDaysInput').value) || 180;
+      var loadBtn = document.getElementById('jpLoadBtn');
+      var emailBtn = document.getElementById('jpEmailBtn');
+      var area = document.getElementById('jpTripResultArea');
+
+      loadBtn.disabled = true;
+      emailBtn.disabled = true;
+      loadBtn.textContent = '試算中...';
+      area.innerHTML = '<div style="font-size:13px; color:var(--muted);">正在依品類庫存與耗速計算中...</div>';
+
+      google.script.run
+        .withSuccessHandler(function(plan) {
+          loadBtn.disabled = false;
+          emailBtn.disabled = false;
+          loadBtn.textContent = '🔍 網頁試算清單';
+          renderJapanTripPlan(plan);
+          showToast('✅ 已完成 ' + days + ' 天赴日採購試算');
+        })
+        .withFailureHandler(function(err) {
+          loadBtn.disabled = false;
+          emailBtn.disabled = false;
+          loadBtn.textContent = '🔍 網頁試算清單';
+          area.innerHTML = '<div style="font-size:13px; color:#DC2626;">試算失敗：' + escapeHtml(err && err.message ? err.message : err) + '</div>';
+        })
+        .getJapanTripPurchasePlan(days);
+    }
+
+    function sendJapanTripEmail() {
+      var days = Number(document.getElementById('jpTripDaysInput').value) || 180;
+      var loadBtn = document.getElementById('jpLoadBtn');
+      var emailBtn = document.getElementById('jpEmailBtn');
+
+      loadBtn.disabled = true;
+      emailBtn.disabled = true;
+      emailBtn.textContent = '寄送中...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          loadBtn.disabled = false;
+          emailBtn.disabled = false;
+          emailBtn.textContent = '✉️ 寄送到 Email';
+          if (res && res.plan) {
+            renderJapanTripPlan(res.plan);
+          }
+          showToast('✉️ 已寄送清單至 ' + (res && res.email ? res.email : '您的信箱'));
+        })
+        .withFailureHandler(function(err) {
+          loadBtn.disabled = false;
+          emailBtn.disabled = false;
+          emailBtn.textContent = '✉️ 寄送到 Email';
+          alert('寄信失敗：' + (err && err.message ? err.message : err));
+        })
+        .sendJapanTripPurchasePlanEmail(days);
+    }
+
+    function renderJapanTripPlan(plan) {
+      var area = document.getElementById('jpTripResultArea');
+      if (!plan) {
+        area.innerHTML = '<div style="font-size:13px; color:var(--muted);">無試算資料</div>';
+        return;
+      }
+
+      var html = '';
+      var buyCats = plan.buyCategories || [];
+      if (!buyCats.length) {
+        html += '<div style="padding:10px 12px; background:var(--green-bg); color:#0F6B57; border-radius:10px; font-size:13px; font-weight:600;">✅ 目前日本採購品類庫存皆已足夠 ' + plan.targetDays + ' 天！</div>';
+      } else {
+        html += '<div style="padding:10px 12px; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:10px; font-size:13px; margin-bottom:10px;">' +
+          '<strong>💰 預估總預算（依各品類主推方案）：約 NT$' + (plan.totalEstimatedTwd || 0) + '</strong>' +
+          '<div style="font-size:12px; color:#4B5563; margin-top:2px;">共 ' + buyCats.length + ' 個品類需補貨（' + (plan.pricedBuyCount || 0) + ' 類有價格資料）</div>' +
+        '</div>';
+
+        html += buyCats.map(function(catItem) {
+          var isZeroUnknown = Boolean(catItem.isUnknownRateZeroStock);
+          var optsHtml = (catItem.options || []).map(function(opt, idx) {
+            var prefix = catItem.options.length > 1
+              ? (idx === 0 ? '<span style="color:#0F6B57; font-weight:700;">★ 主推：</span>' : '<span style="color:#6B7280; font-weight:600;">↪ 或改買：</span>')
+              : '';
+            var packTxt = '';
+            if (isZeroUnknown) {
+              packTxt = opt.inMultiplier > 1
+                ? ('建議至少買 <strong>1 組</strong>（每組 ' + opt.inMultiplier + ' 件，暫無耗速）')
+                : ('建議至少買 <strong>1 件</strong>（暫無耗速）');
+            } else {
+              packTxt = opt.inMultiplier > 1
+                ? ('建議買 <strong>' + opt.suggestedPacks + ' 組</strong>（每組 ' + opt.inMultiplier + ' 件・每件約 ' + opt.daysPerUnit + ' 天）')
+                : ('建議買 <strong>' + opt.suggestedPacks + ' 件</strong>（每件約 ' + opt.daysPerUnit + ' 天）');
+            }
+            var expTxt = opt.cappedByExpiry
+              ? '<div style="font-size:11px; color:#B45309; margin-top:2px;">⚠️ 受限未開封效期 ' + opt.unopenedMonths + ' 個月，已壓低上限</div>'
+              : '';
+            var priceTxt = opt.priceInfo
+              ? ('｜' + (opt.priceInfo.isEstimated ? '參考價' : '目標價') + ' NT$' + opt.priceInfo.price + '，小計約 NT$' + opt.subtotalTwd)
+              : '｜尚無價格資料';
+            var linksHtml = (opt.urls || []).map(function(u) {
+              return '<a class="buy-link" href="' + escapeHtml(u.url) + '" target="_blank">🇯🇵 ' + escapeHtml(u.site) + '</a>';
+            }).join(' ');
+
+            return '<div style="background:#F9FAFB; padding:8px 10px; border-radius:8px; margin-top:6px; font-size:12px;">' +
+              '<div>' + prefix + '<strong>' + escapeHtml(opt.name) + '</strong></div>' +
+              '<div style="margin-top:3px; color:#374151;">' + packTxt + priceTxt + '</div>' +
+              expTxt +
+              '<div style="margin-top:4px;">' + linksHtml + '</div>' +
+            '</div>';
+          }).join('');
+
+          var titleTxt = isZeroUnknown
+            ? ('【' + escapeHtml(catItem.category) + '】目前庫存 0 件（暫無耗速，建議先補貨）')
+            : ('【' + escapeHtml(catItem.category) + '】缺口約 ' + catItem.needDays + ' 天');
+          var subTxt = isZeroUnknown
+            ? '全品類現有庫存 0 件（尚無耗速資料，請依習慣酌量）'
+            : ('全品類現有庫存 ' + catItem.totalStock + ' 件（預估可用 ' + catItem.totalRemDays + ' 天）');
+
+          return '<div style="border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">' +
+            '<div style="font-weight:700; font-size:14px;">' + titleTxt + '</div>' +
+            '<div style="font-size:12px; color:var(--muted); margin-top:2px;">' + subTxt + '</div>' +
+            optsHtml +
+          '</div>';
+        }).join('');
+      }
+
+      var suffCats = plan.sufficientCategories || [];
+      if (suffCats.length) {
+        html += '<div style="font-size:12px; color:#4B5563; margin-top:8px; padding:8px 10px; background:#F3F4F6; border-radius:8px;">' +
+          '<strong>📦 庫存已足夠 ' + plan.targetDays + ' 天（' + suffCats.length + ' 類）：</strong>' +
+          suffCats.map(function(c) { return escapeHtml(c.category) + '（' + c.totalRemDays + '天）'; }).join('、') +
+        '</div>';
+      }
+
+      var unkCats = plan.unknownCategories || [];
+      if (unkCats.length) {
+        html += '<div style="font-size:12px; color:#92400E; margin-top:6px; padding:8px 10px; background:#FEF7E0; border-radius:8px;">' +
+          '<strong>❓ 尚有庫存但暫無耗速／日分資料，建議人工確認（' + unkCats.length + ' 類）：</strong>' +
+          unkCats.map(function(c) { return escapeHtml(c.category) + '（庫存' + c.totalStock + '件）'; }).join('、') +
+        '</div>';
+      }
+
+      area.innerHTML = html;
     }
   </script>
 </body>

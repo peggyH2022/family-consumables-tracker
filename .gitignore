@@ -1,0 +1,19 @@
+﻿# clasp / 個人設定(嚴禁公開)
+.clasp.json
+.clasprc.json
+.env
+.env.*
+*.local
+*.local.*
+
+# 本機備忘與 AI 開發守則
+DEPLOYMENT.local.md
+AGENTS.md
+TODO.md
+
+# 相依與系統暫存
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
