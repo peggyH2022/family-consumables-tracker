@@ -1164,7 +1164,7 @@ function getEarliestExp(pName) {
         excludeAvg: document.getElementById('excludeCheck').checked,
         note: document.getElementById('noteInput').value,
         isBackfill: document.getElementById('backfillCheck') ? document.getElementById('backfillCheck').checked : false,
-        barcode: document.getElementById('unmatchedBarcodeBox').classList.contains('hidden') ? '' : document.getElementById('unmatchedBarcodeInput').value.trim()
+        bindBarcode: document.getElementById('unmatchedBarcodeBox').classList.contains('hidden') ? '' : document.getElementById('unmatchedBarcodeInput').value.trim()
       };
 
       google.script.run
