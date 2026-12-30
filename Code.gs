@@ -993,14 +993,16 @@ function checkAndSendDailyAlerts() {
         if (!page || !page.ok) continue;
 
         const info = parseAmazonJpPriceInfo(page.html);
-        if (!info || String(info.currency || '').toUpperCase() !== 'USD') continue;
+        const curr = info ? String(info.currency || '').toUpperCase() : '';
+        if (!info || (curr !== 'USD' && curr !== 'JPY')) continue;
 
-        const rate = getUsdToTwdRate(33.07);
+        const fx = getFxRatesToTwd_(33.07, 0.22);
+        const rate = curr === 'JPY' ? fx.jpyToTwd : fx.usdToTwd;
         const twdPrice = Math.round(info.amount * rate);
         if (twdPrice <= targetInfo.price) {
           return {
             url: url,
-            foreignText: info.currency + ' ' + info.amount,
+            foreignText: curr + ' ' + info.amount,
             twdPrice: twdPrice,
             targetPrice: targetInfo.price,
             isEstimated: targetInfo.isEstimated,
@@ -1363,13 +1365,40 @@ function testSendAlertEmail() {
 // 價格抓取、匯率轉換與多站測試模組（整理版）
 // ============================================================================
 
-/**
- * 取得即時 USD -> TWD 匯率（多來源＋備援防呆）
- */
-function getUsdToTwdRate(fallbackRate) {
-  const backup = Number(fallbackRate) > 0 ? Number(fallbackRate) : 33.07;
+let FX_RATES_MEM_CACHE_ = null;
 
-  // 1. 主要來源：open.er-api.com
+/**
+ * 取得即時 USD/JPY -> TWD 匯率（6 小時 ScriptCache + 單次執行記憶體快取 + 多來源備援）
+ */
+function getFxRatesToTwd_(fallbackUsd, fallbackJpy) {
+  const backupUsd = Number(fallbackUsd) > 0 ? Number(fallbackUsd) : 33.07;
+  const backupJpy = Number(fallbackJpy) > 0 ? Number(fallbackJpy) : 0.22;
+  const CACHE_KEY = 'FX_RATES_TWD_V1';
+
+  if (FX_RATES_MEM_CACHE_ && FX_RATES_MEM_CACHE_.usdToTwd > 0 && FX_RATES_MEM_CACHE_.jpyToTwd > 0) {
+    return FX_RATES_MEM_CACHE_;
+  }
+
+  try {
+    const cachedStr = CacheService.getScriptCache().get(CACHE_KEY);
+    if (cachedStr) {
+      const cached = JSON.parse(cachedStr);
+      if (cached && cached.usdToTwd > 20 && cached.usdToTwd < 50 && cached.jpyToTwd > 0.1 && cached.jpyToTwd < 0.5) {
+        FX_RATES_MEM_CACHE_ = cached;
+        return cached;
+      }
+    }
+  } catch (eCache) {}
+
+  function saveFxCache_(obj) {
+    FX_RATES_MEM_CACHE_ = obj;
+    try {
+      CacheService.getScriptCache().put(CACHE_KEY, JSON.stringify(obj), 21600);
+    } catch (ePut) {}
+    return obj;
+  }
+
+  // 1. 主要來源：open.er-api.com（一次同時取得 TWD 與 JPY）
   try {
     const res = UrlFetchApp.fetch('https://open.er-api.com/v6/latest/USD', {
       method: 'get',
@@ -1377,8 +1406,14 @@ function getUsdToTwdRate(fallbackRate) {
     });
     if (res.getResponseCode() === 200) {
       const json = JSON.parse(res.getContentText('UTF-8'));
-      const rate = json && json.rates ? Number(json.rates.TWD) : 0;
-      if (rate > 20 && rate < 50) return rate;
+      const usdToTwd = json && json.rates ? Number(json.rates.TWD) : 0;
+      const usdToJpy = json && json.rates ? Number(json.rates.JPY) : 0;
+      if (usdToTwd > 20 && usdToTwd < 50) {
+        const jpyToTwd = (usdToJpy > 80 && usdToJpy < 250)
+          ? Math.round((usdToTwd / usdToJpy) * 10000) / 10000
+          : backupJpy;
+        return saveFxCache_({ usdToTwd: usdToTwd, jpyToTwd: jpyToTwd, source: 'open.er-api.com' });
+      }
     }
   } catch (e) {}
 
@@ -1390,12 +1425,25 @@ function getUsdToTwdRate(fallbackRate) {
     });
     if (res2.getResponseCode() === 200) {
       const data2 = JSON.parse(res2.getContentText('UTF-8'));
-      const rate2 = data2 && data2.USDTWD ? Number(data2.USDTWD.Exrate) : 0;
-      if (rate2 > 20 && rate2 < 50) return rate2;
+      const usdToTwd2 = data2 && data2.USDTWD ? Number(data2.USDTWD.Exrate) : 0;
+      const usdToJpy2 = data2 && data2.USDJPY ? Number(data2.USDJPY.Exrate) : 0;
+      if (usdToTwd2 > 20 && usdToTwd2 < 50) {
+        const jpyToTwd2 = (usdToJpy2 > 80 && usdToJpy2 < 250)
+          ? Math.round((usdToTwd2 / usdToJpy2) * 10000) / 10000
+          : backupJpy;
+        return saveFxCache_({ usdToTwd: usdToTwd2, jpyToTwd: jpyToTwd2, source: 'tw.rter.info' });
+      }
     }
   } catch (e2) {}
 
-  return backup;
+  return { usdToTwd: backupUsd, jpyToTwd: backupJpy, source: 'fallback' };
+}
+
+/**
+ * 取得即時 USD -> TWD 匯率（向後相容介面，內部共用 6 小時快取）
+ */
+function getUsdToTwdRate(fallbackRate) {
+  return getFxRatesToTwd_(fallbackRate).usdToTwd;
 }
 
 /**
@@ -1445,23 +1493,31 @@ function fetchHtmlSafely(targetUrl, acceptLang) {
 }
 
 /**
- * 解析 Amazon JP 價格（優先抓 priceAmount / currencySymbol，次要備援 priceToPay USD）
+ * 解析 Amazon JP 價格（支援 USD 與 JPY：優先抓 priceAmount / currencySymbol，次要備援 priceToPay）
  */
 function parseAmazonJpPriceInfo(html) {
   const text = String(html || '');
   if (!text) return null;
 
-  const amountMatch = text.match(/"priceAmount"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
+  function normalizeCurrency_(raw) {
+    const s = String(raw || '').trim();
+    const u = s.toUpperCase();
+    if (u === 'USD' || s === '$' || u === 'US$') return 'USD';
+    if (u === 'JPY' || s === '¥' || s === '￥' || s === '円') return 'JPY';
+    return u || 'UNKNOWN';
+  }
+
+  const amountMatch = text.match(/"priceAmount"\s*:\s*"?([0-9,]+(?:\.[0-9]+)?)"?/);
   const currMatch = text.match(/"currencySymbol"\s*:\s*"([^"]+)"/);
 
   if (amountMatch && amountMatch[1]) {
-    const amount = Number(amountMatch[1]);
-    const currency = currMatch && currMatch[1] ? currMatch[1].trim() : '';
+    const amount = Number(String(amountMatch[1]).replace(/,/g, ''));
+    const currency = normalizeCurrency_(currMatch && currMatch[1] ? currMatch[1] : '');
     if (amount > 0) {
       return {
         source: 'priceAmount',
         amount: amount,
-        currency: currency || 'UNKNOWN'
+        currency: currency
       };
     }
   }
@@ -1469,13 +1525,19 @@ function parseAmazonJpPriceInfo(html) {
   const offscreenMatch = text.match(/priceToPay[\s\S]{0,300}?class="aok-offscreen"[^>]*>([\s\S]{1,80}?)<\/span>/i);
   if (offscreenMatch && offscreenMatch[1]) {
     const cleanText = offscreenMatch[1].replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ' ').trim();
-    const usdMatch = cleanText.match(/USD\s*([0-9]+(?:\.[0-9]+)?)/i);
-    if (usdMatch && usdMatch[1] && Number(usdMatch[1]) > 0) {
-      return {
-        source: 'aok-offscreen-USD',
-        amount: Number(usdMatch[1]),
-        currency: 'USD'
-      };
+    const usdMatch = cleanText.match(/(?:USD|US\$|\$)\s*([0-9,]+(?:\.[0-9]+)?)/i);
+    if (usdMatch && usdMatch[1]) {
+      const val = Number(usdMatch[1].replace(/,/g, ''));
+      if (val > 0) {
+        return { source: 'aok-offscreen-USD', amount: val, currency: 'USD' };
+      }
+    }
+    const jpyMatch = cleanText.match(/(?:JPY|￥|¥)\s*([0-9,]+(?:\.[0-9]+)?)|([0-9,]+)\s*円/i);
+    if (jpyMatch && (jpyMatch[1] || jpyMatch[2])) {
+      const val = Number(String(jpyMatch[1] || jpyMatch[2]).replace(/,/g, ''));
+      if (val > 0) {
+        return { source: 'aok-offscreen-JPY', amount: val, currency: 'JPY' };
+      }
     }
   }
 
@@ -1498,8 +1560,10 @@ function testAmazonJpWithTwd(targetUrl, targetPriceTwd, fallbackUsdRate) {
 
   let twdPrice = null;
   let rateUsed = null;
-  if (info.currency.toUpperCase() === 'USD') {
-    rateUsed = getUsdToTwdRate(fallbackUsdRate || 33.07);
+  const curr = String(info.currency || '').toUpperCase();
+  if (curr === 'USD' || curr === 'JPY') {
+    const fx = getFxRatesToTwd_(fallbackUsdRate || 33.07, 0.22);
+    rateUsed = curr === 'JPY' ? fx.jpyToTwd : fx.usdToTwd;
     twdPrice = Math.round(info.amount * rateUsed);
   }
 
