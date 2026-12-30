@@ -8,7 +8,11 @@ const SHEET_CAT = '品類總覽';
 const SHEET_SKU = '商品規格';
 const SHEET_LOG = '紀錄';
 const SHEET_ALERT = '通知紀錄';
-const PROP_KEY_GEMINI = 'GEMINI_API_KEY';
+const PROP_KEY_GEMINI_LEGACY = 'GEMINI_API_KEY';
+const PROP_KEY_GEMINI_FREE = 'GEMINI_API_KEY_FREE';
+const PROP_KEY_GEMINI_PAID = 'GEMINI_API_KEY_PAID';
+const PROP_KEY_USE_PAID_FALLBACK = 'USE_PAID_FALLBACK';
+const PROP_KEY_TIER = 'TIER_MODE';
 const PROP_KEY_SCANNER = 'SCANNER_URL';
 
 function doGet(e) {
@@ -20,20 +24,92 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+function getAppSettings_() {
+  const props = PropertiesService.getScriptProperties();
+  const freeKey = String(props.getProperty(PROP_KEY_GEMINI_FREE) || props.getProperty(PROP_KEY_GEMINI_LEGACY) || '').trim();
+  const paidKey = String(props.getProperty(PROP_KEY_GEMINI_PAID) || '').trim();
+  const usePaidFallback = String(props.getProperty(PROP_KEY_USE_PAID_FALLBACK) || 'false').trim().toLowerCase() === 'true';
+  const rawTier = String(props.getProperty(PROP_KEY_TIER) || 'FREE').trim().toUpperCase();
+  const tierMode = rawTier === 'PRO' ? 'PRO' : 'FREE';
+  const scannerUrl = String(props.getProperty(PROP_KEY_SCANNER) || '').trim();
+  return {
+    scannerUrl: scannerUrl,
+    geminiApiKeyFree: freeKey,
+    geminiApiKeyPaid: paidKey,
+    hasGeminiKeyFree: Boolean(freeKey),
+    hasGeminiKeyPaid: Boolean(paidKey),
+    usePaidFallback: usePaidFallback,
+    tierMode: tierMode
+  };
+}
+
 function saveScannerUrl(url) {
+  const props = PropertiesService.getScriptProperties();
   const clean = String(url || '').trim();
-  PropertiesService.getScriptProperties().setProperty(PROP_KEY_SCANNER, clean);
+  if (!clean) {
+    props.deleteProperty(PROP_KEY_SCANNER);
+  } else {
+    props.setProperty(PROP_KEY_SCANNER, clean);
+  }
   return { scannerUrl: clean };
 }
 
 function saveGeminiApiKey(apiKey) {
+  const props = PropertiesService.getScriptProperties();
   const cleanKey = String(apiKey || '').trim();
   if (!cleanKey) {
-    PropertiesService.getScriptProperties().deleteProperty(PROP_KEY_GEMINI);
+    props.deleteProperty(PROP_KEY_GEMINI_FREE);
+    props.deleteProperty(PROP_KEY_GEMINI_LEGACY);
     return { hasKey: false, apiKey: '' };
   }
-  PropertiesService.getScriptProperties().setProperty(PROP_KEY_GEMINI, cleanKey);
+  props.setProperty(PROP_KEY_GEMINI_FREE, cleanKey);
+  props.deleteProperty(PROP_KEY_GEMINI_LEGACY);
   return { hasKey: true, apiKey: cleanKey };
+}
+
+function saveTierMode(mode) {
+  const cleanMode = String(mode || 'FREE').trim().toUpperCase() === 'PRO' ? 'PRO' : 'FREE';
+  PropertiesService.getScriptProperties().setProperty(PROP_KEY_TIER, cleanMode);
+  return { tierMode: cleanMode };
+}
+
+function saveAppSettings(cfg) {
+  const input = cfg || {};
+  const props = PropertiesService.getScriptProperties();
+
+  const scannerUrl = String(input.scannerUrl || '').trim();
+  if (scannerUrl) {
+    props.setProperty(PROP_KEY_SCANNER, scannerUrl);
+  } else {
+    props.deleteProperty(PROP_KEY_SCANNER);
+  }
+
+  const freeKey = String(input.geminiApiKeyFree || '').trim();
+  if (freeKey) {
+    props.setProperty(PROP_KEY_GEMINI_FREE, freeKey);
+    props.deleteProperty(PROP_KEY_GEMINI_LEGACY);
+  } else {
+    props.deleteProperty(PROP_KEY_GEMINI_FREE);
+    props.deleteProperty(PROP_KEY_GEMINI_LEGACY);
+  }
+
+  const paidKey = String(input.geminiApiKeyPaid || '').trim();
+  if (paidKey) {
+    props.setProperty(PROP_KEY_GEMINI_PAID, paidKey);
+  } else {
+    props.deleteProperty(PROP_KEY_GEMINI_PAID);
+  }
+
+  const usePaidFallback = Boolean(input.usePaidFallback);
+  props.setProperty(PROP_KEY_USE_PAID_FALLBACK, usePaidFallback ? 'true' : 'false');
+
+  const tierMode = String(input.tierMode || 'FREE').trim().toUpperCase() === 'PRO' ? 'PRO' : 'FREE';
+  props.setProperty(PROP_KEY_TIER, tierMode);
+
+  return {
+    success: true,
+    settings: getAppSettings_()
+  };
 }
 
 function addMonths_(dateObj, months) {
@@ -343,7 +419,8 @@ const earliestExpMap = {};
     inUseMap: inUseMap,
     earliestExpMap: earliestExpMap,
     recentLogs: recentLogs.reverse().slice(0, 15),
-    expiryAlerts: expiryAlerts
+    expiryAlerts: expiryAlerts,
+    settings: getAppSettings_()
   };
 }
 

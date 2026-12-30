@@ -37,16 +37,30 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.1);
     }
     header h1 { margin: 0; font-size: 18px; font-weight: 600; }
-    .header-actions { display: flex; gap: 8px; }
+    .header-actions { display: flex; gap: 6px; }
     .refresh-btn {
       background: rgba(255,255,255,0.2);
       border: none;
       color: #fff;
-      padding: 6px 12px;
+      padding: 6px 10px;
       border-radius: 8px;
       font-size: 13px;
       cursor: pointer;
     }
+    .settings-panel {
+      border: 1.5px solid var(--primary);
+      background: #FFFFFF;
+    }
+    .tier-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .tier-badge.free { background: #E6F4EA; color: #0F6B57; }
+    .tier-badge.pro { background: #EEF2FF; color: #4338CA; }
     .container { max-width: 600px; margin: 0 auto; padding: 14px; }
     .card {
       background: var(--card);
@@ -369,13 +383,51 @@
     <h1>🧴 消耗品管理</h1>
     <div class="header-actions">
       <button type="button" class="refresh-btn" onclick="openScanner()">📷 掃碼</button>
-      <button type="button" class="refresh-btn" onclick="loadData()">🔄 同步</button>
+      <button type="button" class="refresh-btn" onclick="toggleSettingsPanel()">⚙️ 設定</button>
+      <button type="button" class="refresh-btn" onclick="loadData(false)">🔄 同步</button>
     </div>
   </header>
 
   <div id="toast" class="toast hidden"></div>
 
   <div class="container">
+    <!-- 設定面板（預設收合） -->
+    <div id="settingsPanel" class="card settings-panel hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:16px; color:var(--primary);">⚙️ 系統設定（同步至個人 Apps Script 屬性）</h3>
+        <button type="button" class="mini-link-btn" onclick="toggleSettingsPanel(false)">收合 ✕</button>
+      </div>
+      <div style="font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:6px;">
+        所有設定儲存在你個人的 Apps Script 指令碼屬性中（僅限本人存取），不會寫入試算表或公開程式碼；免費模式零付費即可獨立運作。
+      </div>
+
+      <label for="settingTierMode">AI 解析模式（TIER_MODE）</label>
+      <select id="settingTierMode">
+        <option value="FREE">FREE（預設｜使用免費金鑰動態輪巡 Flash 模型）</option>
+        <option value="PRO">PRO（進階｜優先使用付費金鑰高階模型，異常自動降級回免費金鑰）</option>
+      </select>
+
+      <label for="settingApiKeyFree">免費 Gemini API Key（GEMINI_API_KEY_FREE，必填）</label>
+      <input type="password" id="settingApiKeyFree" placeholder="AIza...（向後相容舊 GEMINI_API_KEY）">
+
+      <label for="settingApiKeyPaid">付費 Gemini API Key（GEMINI_API_KEY_PAID，選填）</label>
+      <input type="password" id="settingApiKeyPaid" placeholder="選填；未填時完全以免費金鑰運作">
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="settingUsePaidFallback">
+        <label for="settingUsePaidFallback" style="margin:0; color:#374151; font-weight:400;">
+          啟用付費備援（USE_PAID_FALLBACK）：僅在免費金鑰遇 HTTP 429/503 時，以付費金鑰重試最多 1 次（預設關閉）
+        </label>
+      </div>
+
+      <label for="settingScannerUrl">條碼掃描頁網址（SCANNER_URL，選填）</label>
+      <input type="text" id="settingScannerUrl" placeholder="https://yourname.github.io/.../scanner.html">
+
+      <div style="display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:14px;">
+        <button type="button" id="saveSettingsBtn" class="submit-btn" style="margin-top:0;" onclick="saveAllSettings()">💾 儲存設定</button>
+        <button type="button" class="secondary-btn" style="margin-top:0; width:auto; padding:10px 14px;" onclick="clearLocalCache()">清除快取</button>
+      </div>
+    </div>
     <!-- 分頁 1：快速登記 -->
     <div id="tab-form">
       <div id="expiryMiniBanner" class="expiry-mini-banner hidden" onclick="switchTab('status', document.getElementById('nav-status'))"></div>
@@ -486,16 +538,9 @@
           可一次多選蝦皮發票截圖，或分段拍攝日本長收據，AI 會自動合併並去除重疊品項。
         </div>
 
-        <div id="apiKeySavedBox" class="api-saved-bar hidden">
-          <span>🔑 已設定 Gemini API Key（本機儲存）</span>
-          <button type="button" class="mini-link-btn" onclick="updateApiKeyUI(true)">更改</button>
-        </div>
-        <div id="apiKeyEditBox">
-          <label for="geminiApiKey" style="margin-top:4px;">Gemini API Key（僅存於本機瀏覽器）</label>
-          <div style="display:flex; gap:8px;">
-            <input type="password" id="geminiApiKey" placeholder="AIza...">
-            <button type="button" class="mini-link-btn" style="white-space:nowrap; padding:0 14px;" onclick="saveApiKey()">儲存</button>
-          </div>
+        <div id="aiSettingsStatusBar" class="api-saved-bar">
+          <span id="aiSettingsStatusText">🔑 讀取設定中...</span>
+          <button type="button" class="mini-link-btn" onclick="toggleSettingsPanel(true, 'settingApiKeyFree')">⚙️ 設定</button>
         </div>
 
         <label for="aiImageInput">上傳發票／收據照片（最多 8 張，可分次補選）</label>
@@ -558,9 +603,18 @@
   </nav>
 
   <script>
-    var SCANNER_URL = '請換成你的_GitHub_Pages_scanner.html_網址';
+    var DATA_CACHE_KEY = 'him_cache_v1';
+    var DATA_CACHE_VERSION = 1;
 
     var appData = { categories: [], products: [], inUseMap: {}, recentLogs: [], expiryAlerts: [] };
+    var appSettings = {
+      scannerUrl: '',
+      geminiApiKeyFree: '',
+      geminiApiKeyPaid: '',
+      usePaidFallback: false,
+      tierMode: 'FREE'
+    };
+    var modelListCache = { free: null, paid: null };
     var currentAction = '用完並開新';
     var barcodePinnedProduct = '';
     var forceShowAllForBind = false;
@@ -609,34 +663,184 @@
       return Math.round((target.getTime() - today.getTime()) / 86400000);
     }
 
-    window.onload = function() {
-      document.getElementById('dateInput').value = getTodayStr();
-      var savedKey = localStorage.getItem('gemini_api_key') || '';
-      if (savedKey) document.getElementById('geminiApiKey').value = savedKey;
-      updateApiKeyUI(false);
-      loadData();
-    };
+    function saveDataCache(data) {
+      if (!data || !Array.isArray(data.categories)) return;
+      try {
+        var payload = {
+          version: DATA_CACHE_VERSION,
+          savedAt: Date.now(),
+          data: {
+            categories: data.categories || [],
+            products: data.products || [],
+            inUseMap: data.inUseMap || {},
+            earliestExpMap: data.earliestExpMap || {},
+            recentLogs: data.recentLogs || [],
+            expiryAlerts: data.expiryAlerts || []
+          }
+        };
+        localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
 
-    function updateApiKeyUI(forceEdit) {
-      var key = localStorage.getItem('gemini_api_key') || '';
-      var viewBox = document.getElementById('apiKeySavedBox');
-      var editBox = document.getElementById('apiKeyEditBox');
-      if (key && !forceEdit) {
-        viewBox.classList.remove('hidden');
-        editBox.classList.add('hidden');
-      } else {
-        viewBox.classList.add('hidden');
-        editBox.classList.remove('hidden');
+    function loadDataCache() {
+      try {
+        var raw = localStorage.getItem(DATA_CACHE_KEY);
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        if (!parsed || parsed.version !== DATA_CACHE_VERSION || !parsed.data || !Array.isArray(parsed.data.categories)) {
+          return null;
+        }
+        return parsed;
+      } catch (e) {
+        return null;
       }
     }
 
-    function saveApiKey() {
-      var key = document.getElementById('geminiApiKey').value.trim();
-      if (!key) { alert('請輸入有效的 Gemini API Key'); return; }
-      localStorage.setItem('gemini_api_key', key);
-      updateApiKeyUI(false);
-      showToast('🔑 API Key 已儲存並收合');
+    function clearLocalCache() {
+      try {
+        localStorage.removeItem(DATA_CACHE_KEY);
+      } catch (e) {}
+      showToast('🧹 已清除本機快取，下次開啟將重新同步');
     }
+
+    function applySettings(serverSettings) {
+      var s = serverSettings || {};
+      var legacyLocalKey = '';
+      var localScanner = '';
+      try {
+        legacyLocalKey = (localStorage.getItem('gemini_api_key') || '').trim();
+        localScanner = (localStorage.getItem('scanner_page_url') || '').trim();
+      } catch (e) {}
+
+      var nextFree = String(s.geminiApiKeyFree || '').trim() || legacyLocalKey;
+      var nextPaid = String(s.geminiApiKeyPaid || '').trim();
+      var nextScanner = String(s.scannerUrl || '').trim() || localScanner;
+      var nextFallback = Boolean(s.usePaidFallback);
+      var nextTier = String(s.tierMode || 'FREE').toUpperCase() === 'PRO' ? 'PRO' : 'FREE';
+
+      if (appSettings.geminiApiKeyFree !== nextFree) modelListCache.free = null;
+      if (appSettings.geminiApiKeyPaid !== nextPaid) modelListCache.paid = null;
+
+      appSettings = {
+        scannerUrl: nextScanner,
+        geminiApiKeyFree: nextFree,
+        geminiApiKeyPaid: nextPaid,
+        usePaidFallback: nextFallback,
+        tierMode: nextTier
+      };
+
+      try {
+        if (nextScanner) localStorage.setItem('scanner_page_url', nextScanner);
+      } catch (e) {}
+
+      syncSettingsForm();
+      updateAiSettingsStatusBar();
+    }
+
+    function syncSettingsForm() {
+      var tierEl = document.getElementById('settingTierMode');
+      var freeEl = document.getElementById('settingApiKeyFree');
+      var paidEl = document.getElementById('settingApiKeyPaid');
+      var fbEl = document.getElementById('settingUsePaidFallback');
+      var scanEl = document.getElementById('settingScannerUrl');
+      if (tierEl) tierEl.value = appSettings.tierMode || 'FREE';
+      if (freeEl) freeEl.value = appSettings.geminiApiKeyFree || '';
+      if (paidEl) paidEl.value = appSettings.geminiApiKeyPaid || '';
+      if (fbEl) fbEl.checked = Boolean(appSettings.usePaidFallback);
+      if (scanEl) scanEl.value = appSettings.scannerUrl || '';
+    }
+
+    function updateAiSettingsStatusBar() {
+      var el = document.getElementById('aiSettingsStatusText');
+      if (!el) return;
+      var isPro = appSettings.tierMode === 'PRO';
+      var badge = '<span class="tier-badge ' + (isPro ? 'pro' : 'free') + '">' + (isPro ? 'PRO' : 'FREE') + '</span>';
+      var keyTxt = appSettings.geminiApiKeyFree
+        ? '🔑 免費金鑰已就緒'
+        : '⚠️ 尚未設定免費金鑰';
+      var paidTxt = appSettings.geminiApiKeyPaid
+        ? (appSettings.usePaidFallback ? '｜付費備援開' : '｜已設付費金鑰')
+        : '';
+      el.innerHTML = badge + ' ' + keyTxt + paidTxt;
+    }
+
+    function toggleSettingsPanel(forceOpen, focusId) {
+      var panel = document.getElementById('settingsPanel');
+      if (!panel) return;
+      var shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) {
+        syncSettingsForm();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (focusId) {
+          var target = document.getElementById(focusId);
+          if (target) setTimeout(function() { target.focus(); }, 150);
+        }
+      }
+    }
+
+    function saveAllSettings() {
+      var btn = document.getElementById('saveSettingsBtn');
+      var payload = {
+        tierMode: document.getElementById('settingTierMode').value,
+        geminiApiKeyFree: document.getElementById('settingApiKeyFree').value.trim(),
+        geminiApiKeyPaid: document.getElementById('settingApiKeyPaid').value.trim(),
+        usePaidFallback: document.getElementById('settingUsePaidFallback').checked,
+        scannerUrl: document.getElementById('settingScannerUrl').value.trim()
+      };
+
+      if (payload.scannerUrl && payload.scannerUrl.indexOf('https://') !== 0 && payload.scannerUrl.indexOf('http://') !== 0) {
+        alert('掃描頁網址須以 https:// 開頭');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '儲存中...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = '💾 儲存設定';
+          try {
+            if (payload.geminiApiKeyFree) {
+              localStorage.removeItem('gemini_api_key');
+            }
+            if (payload.scannerUrl) {
+              localStorage.setItem('scanner_page_url', payload.scannerUrl);
+            } else {
+              localStorage.removeItem('scanner_page_url');
+            }
+          } catch (e) {}
+          applySettings(res && res.settings ? res.settings : payload);
+          toggleSettingsPanel(false);
+          showToast('✅ 設定已儲存並同步至雲端屬性');
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = '💾 儲存設定';
+          alert('儲存設定失敗：' + sanitizeErrorMsg(err && err.message ? err.message : err));
+        })
+        .saveAppSettings(payload);
+    }
+
+    window.onload = function() {
+      document.getElementById('dateInput').value = getTodayStr();
+      applySettings(null);
+      var cached = loadDataCache();
+      if (cached && cached.data) {
+        appData = cached.data;
+        populateCategories();
+        filterProducts();
+        renderExpiryAlerts();
+        renderStatusList();
+        renderLogs();
+        checkUrlBarcode();
+        showToast('⚡ 已載入快取，背景同步中...');
+        loadData(true);
+      } else {
+        loadData(false);
+      }
+    };
 
     function showToast(msg) {
       var t = document.getElementById('toast');
@@ -654,11 +858,17 @@
         .replace(/'/g, '&#39;');
     }
 
-    function loadData() {
-      showToast('同步試算表資料中...');
+    function loadData(isBackground) {
+      if (!isBackground) {
+        showToast('同步試算表資料中...');
+      }
       google.script.run
         .withSuccessHandler(function(res) {
           appData = res || { categories: [], products: [], inUseMap: {}, recentLogs: [], expiryAlerts: [] };
+          if (res && res.settings) {
+            applySettings(res.settings);
+          }
+          saveDataCache(appData);
           populateCategories();
           filterProducts();
           renderExpiryAlerts();
@@ -668,7 +878,7 @@
           showToast('資料已更新');
         })
         .withFailureHandler(function(err) {
-          alert('讀取失敗：' + (err && err.message ? err.message : err));
+          alert('讀取失敗：' + sanitizeErrorMsg(err && err.message ? err.message : err));
         })
         .getInitialData();
     }
@@ -870,15 +1080,16 @@
       }
     }
     function openScanner() {
-      var url = SCANNER_URL;
+      var url = appSettings.scannerUrl || '';
       if (!url || url.indexOf('http') !== 0) {
-        url = localStorage.getItem('scanner_page_url') || '';
+        try {
+          url = (localStorage.getItem('scanner_page_url') || '').trim();
+        } catch (e) {}
       }
       if (!url || url.indexOf('http') !== 0) {
-        var input = prompt('請貼上你的 GitHub Pages scanner.html 完整網址（設定一次即可）：');
-        if (!input || input.trim().indexOf('http') !== 0) return;
-        url = input.trim();
-        localStorage.setItem('scanner_page_url', url);
+        toggleSettingsPanel(true, 'settingScannerUrl');
+        showToast('請先於設定面板填入 scanner.html 網址');
+        return;
       }
       window.top.location.href = url;
     }
@@ -901,7 +1112,10 @@
             alert('綁定失敗：' + (res.message || '找不到對應商品名稱'));
             return;
           }
-          if (res && res.data) appData = res.data;
+          if (res && res.data) {
+            appData = res.data;
+            saveDataCache(appData);
+          }
           forceShowAllForBind = false;
           barcodePinnedProduct = productName;
           filterProducts();
@@ -1175,7 +1389,10 @@ function getEarliestExp(pName) {
 
       google.script.run
         .withSuccessHandler(function(res) {
-          if (res && res.data) appData = res.data;
+          if (res && res.data) {
+            appData = res.data;
+            saveDataCache(appData);
+          }
           filterProducts();
           renderExpiryAlerts();
           renderStatusList();
@@ -1281,27 +1498,77 @@ function getEarliestExp(pName) {
       renderAiImagePreviews();
     }
 
-    function getActiveModels(apiKey) {
-      return fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey))
-        .then(function(res) { return res.json(); })
-        .then(function(data) {
-          if (data.error) throw new Error(data.error.message || '無法取得模型清單');
-          var list = (data.models || []).filter(function(m) {
-            var methods = m.supportedGenerationMethods || [];
-            return methods.indexOf('generateContent') !== -1 &&
-              m.name.indexOf('flash') !== -1 &&
-              m.name.indexOf('tts') === -1 &&
-              m.name.indexOf('audio') === -1 &&
-              m.name.indexOf('image') === -1;
-          }).map(function(m) { return m.name.replace('models/', ''); });
+    function sanitizeErrorMsg(msg) {
+      return String(msg || '未知錯誤').replace(/([?&]key=)[^&\s]+/gi, '$1***');
+    }
 
-          var preferred = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-          list.sort(function(a, b) {
-            var ia = preferred.indexOf(a);
-            var ib = preferred.indexOf(b);
-            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    function parseModelVersionScore(name) {
+      var m = String(name || '').match(/gemini-(\d+)(?:\.(\d+))?/i);
+      var major = m ? Number(m[1]) : 0;
+      var minor = m && m[2] ? Number(m[2]) : 0;
+      var isStable = !/(exp|preview|alpha|beta)/i.test(name);
+      var isLite = /lite/i.test(name);
+      return major * 10000 + minor * 100 + (isStable ? 20 : 0) + (isLite ? -5 : 5);
+    }
+
+    function sortModelsForMode(allModels, preferPro) {
+      var flashList = allModels.filter(function(n) { return n.toLowerCase().indexOf('flash') !== -1; });
+      var proList = allModels.filter(function(n) { return n.toLowerCase().indexOf('pro') !== -1 && n.toLowerCase().indexOf('flash') === -1; });
+      var cmp = function(a, b) {
+        var diff = parseModelVersionScore(b) - parseModelVersionScore(a);
+        return diff !== 0 ? diff : a.localeCompare(b);
+      };
+      flashList.sort(cmp);
+      proList.sort(cmp);
+      if (preferPro) {
+        return proList.concat(flashList);
+      }
+      return flashList.length ? flashList : proList;
+    }
+
+    function getActiveModels(apiKey, bucket, preferPro) {
+      var cacheKey = bucket === 'paid' ? 'paid' : 'free';
+      var cached = modelListCache[cacheKey];
+      if (cached && cached.key === apiKey && Array.isArray(cached.allModels) && cached.allModels.length) {
+        return Promise.resolve(sortModelsForMode(cached.allModels, preferPro));
+      }
+
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        method: 'GET',
+        headers: { 'x-goog-api-key': apiKey }
+      })
+        .then(function(res) {
+          return res.text().then(function(rawBody) {
+            var data = {};
+            try { data = rawBody ? JSON.parse(rawBody) : {}; } catch (e) {}
+            if (!res.ok || data.error) {
+              var msg = sanitizeErrorMsg(data && data.error && data.error.message ? data.error.message : ('HTTP ' + res.status));
+              var err = new Error(msg);
+              err.httpStatus = res.status;
+              err.isInvalidKey = (res.status === 400 || res.status === 401 || res.status === 403) && /api[_ ]?key|permission|invalid/i.test(msg);
+              throw err;
+            }
+            var allModels = (data.models || []).filter(function(m) {
+              var methods = m.supportedGenerationMethods || [];
+              var n = String(m.name || '').toLowerCase();
+              return methods.indexOf('generateContent') !== -1 &&
+                n.indexOf('gemini') !== -1 &&
+                (n.indexOf('flash') !== -1 || n.indexOf('pro') !== -1) &&
+                n.indexOf('tts') === -1 &&
+                n.indexOf('audio') === -1 &&
+                n.indexOf('image') === -1 &&
+                n.indexOf('embedding') === -1 &&
+                n.indexOf('robotics') === -1 &&
+                n.indexOf('computer-use') === -1 &&
+                n.indexOf('deep-research') === -1;
+            }).map(function(m) { return m.name.replace('models/', ''); });
+
+            if (!allModels.length) {
+              throw new Error('查無可用於文字／圖片解析的 Gemini 模型');
+            }
+            modelListCache[cacheKey] = { key: apiKey, allModels: allModels };
+            return sortModelsForMode(allModels, preferPro);
           });
-          return list.length ? list : ['gemini-2.5-flash'];
         });
     }
 
@@ -1319,20 +1586,24 @@ function getEarliestExp(pName) {
       return JSON.parse(cleaned);
     }
 
-    function callGeminiWithFallback(apiKey, models, idx, parts, statusEl, secRef) {
+    function callGeminiWithFallback(apiKey, models, idx, parts, statusEl, secRef, routeLabel, stateRef) {
       if (idx >= models.length) {
-        return Promise.reject(new Error('所有可用模型皆失敗，請檢查 API Key 或稍後再試'));
+        return Promise.reject(new Error('[' + routeLabel + '] 所有可用模型皆失敗，請檢查 API Key 或稍後再試'));
       }
       var modelName = models[idx];
       secRef.model = modelName;
-      statusEl.textContent = '🤖 使用 ' + modelName + ' 解析中（' + aiSelectedImages.length + ' 張圖）... (' + secRef.sec + ' 秒)';
+      secRef.routeLabel = routeLabel;
+      statusEl.textContent = '🤖 [' + routeLabel + '] 使用 ' + modelName + ' 解析中（' + aiSelectedImages.length + ' 張圖）... (' + secRef.sec + ' 秒)';
 
       var controller = new AbortController();
       var timeoutId = setTimeout(function() { controller.abort(); }, 90000);
 
-      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey), {
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
         signal: controller.signal,
         body: JSON.stringify({
           contents: [{ parts: parts }],
@@ -1340,20 +1611,29 @@ function getEarliestExp(pName) {
         })
       }).then(function(res) {
         clearTimeout(timeoutId);
-        return res.json().then(function(data) {
+        return res.text().then(function(rawBody) {
+          var data = {};
+          try { data = rawBody ? JSON.parse(rawBody) : {}; } catch (e) {}
           if (!res.ok || data.error) {
-            var msg = data && data.error && data.error.message ? data.error.message : ('HTTP ' + res.status);
-            if (idx + 1 < models.length) {
-              return callGeminiWithFallback(apiKey, models, idx + 1, parts, statusEl, secRef);
+            if (stateRef && (res.status === 429 || res.status === 503)) {
+              stateRef.saw429Or503 = true;
             }
-            throw new Error(msg);
+            var msg = sanitizeErrorMsg(data && data.error && data.error.message ? data.error.message : ('HTTP ' + res.status));
+            var isInvalidKey = (res.status === 400 || res.status === 401) && /api[_ ]?key/i.test(msg);
+            if (!isInvalidKey && idx + 1 < models.length) {
+              return callGeminiWithFallback(apiKey, models, idx + 1, parts, statusEl, secRef, routeLabel, stateRef);
+            }
+            var err = new Error(msg);
+            err.httpStatus = res.status;
+            err.isInvalidKey = isInvalidKey;
+            throw err;
           }
           var candParts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts ? data.candidates[0].content.parts : [];
           var textParts = candParts.filter(function(p) { return !p.thought && p.text; });
           var rawText = textParts.length ? textParts[textParts.length - 1].text : (candParts[0] && candParts[0].text ? candParts[0].text : '');
           if (!rawText) {
             if (idx + 1 < models.length) {
-              return callGeminiWithFallback(apiKey, models, idx + 1, parts, statusEl, secRef);
+              return callGeminiWithFallback(apiKey, models, idx + 1, parts, statusEl, secRef, routeLabel, stateRef);
             }
             throw new Error('模型回傳內容為空');
           }
@@ -1361,19 +1641,26 @@ function getEarliestExp(pName) {
         });
       }).catch(function(err) {
         clearTimeout(timeoutId);
-        if (err && err.name === 'AbortError') throw err;
+        if (err && (err.name === 'AbortError' || err.isInvalidKey)) throw err;
         if (idx + 1 < models.length) {
-          return callGeminiWithFallback(apiKey, models, idx + 1, parts, statusEl, secRef);
+          return callGeminiWithFallback(apiKey, models, idx + 1, parts, statusEl, secRef, routeLabel, stateRef);
         }
         throw err;
       });
     }
 
     function runAiParse() {
-      var apiKey = (document.getElementById('geminiApiKey').value || localStorage.getItem('gemini_api_key') || '').trim();
-      if (!apiKey) { alert('請先輸入並儲存 Gemini API Key'); updateApiKeyUI(true); return; }
-      localStorage.setItem('gemini_api_key', apiKey);
-      updateApiKeyUI(false);
+      var freeKey = (appSettings.geminiApiKeyFree || '').trim();
+      var paidKey = (appSettings.geminiApiKeyPaid || '').trim();
+      var usePaidFallback = Boolean(appSettings.usePaidFallback);
+      var tierMode = appSettings.tierMode === 'PRO' ? 'PRO' : 'FREE';
+      var hasDistinctPaidKey = Boolean(paidKey && paidKey !== freeKey);
+
+      if (!freeKey && !(tierMode === 'PRO' && paidKey)) {
+        alert('請先在「⚙️ 設定」面板填入免費 Gemini API Key（GEMINI_API_KEY_FREE）');
+        toggleSettingsPanel(true, 'settingApiKeyFree');
+        return;
+      }
 
       var textInput = document.getElementById('aiTextInput').value.trim();
       if (!textInput && aiSelectedImages.length === 0) {
@@ -1384,13 +1671,13 @@ function getEarliestExp(pName) {
       var btn = document.getElementById('aiParseBtn');
       var statusEl = document.getElementById('aiProgress');
       btn.disabled = true;
-      var secRef = { sec: 0, model: '' };
+      var secRef = { sec: 0, model: '', routeLabel: tierMode };
       statusEl.classList.remove('hidden');
       statusEl.textContent = '🔍 正在偵測可用模型... (0 秒)';
       var timer = setInterval(function() {
         secRef.sec++;
         if (secRef.model) {
-          statusEl.textContent = '🤖 使用 ' + secRef.model + ' 解析中（' + aiSelectedImages.length + ' 張圖）... (' + secRef.sec + ' 秒)';
+          statusEl.textContent = '🤖 [' + secRef.routeLabel + '] 使用 ' + secRef.model + ' 解析中（' + aiSelectedImages.length + ' 張圖）... (' + secRef.sec + ' 秒)';
         }
       }, 1000);
 
@@ -1409,9 +1696,46 @@ function getEarliestExp(pName) {
         parts.push({ inline_data: { mime_type: imgObj.mimeType, data: imgObj.base64 } });
       });
 
-      getActiveModels(apiKey).then(function(models) {
-        return callGeminiWithFallback(apiKey, models.slice(0, 4), 0, parts, statusEl, secRef);
-      }).then(function(items) {
+      function runFreeFlow(allowPaidFallback) {
+        if (!freeKey) {
+          return Promise.reject(new Error('未設定免費 Gemini API Key，請於「⚙️ 設定」補填後重試'));
+        }
+        var freeState = { saw429Or503: false };
+        return getActiveModels(freeKey, 'free', false)
+          .then(function(models) {
+            return callGeminiWithFallback(freeKey, models.slice(0, 4), 0, parts, statusEl, secRef, 'FREE', freeState);
+          })
+          .catch(function(freeErr) {
+            if (freeErr && freeErr.name === 'AbortError') throw freeErr;
+            if (allowPaidFallback && usePaidFallback && hasDistinctPaidKey && (freeState.saw429Or503 || (freeErr && (freeErr.httpStatus === 429 || freeErr.httpStatus === 503)))) {
+              statusEl.textContent = '⚡ 免費金鑰遇 429/503，改以付費金鑰備援重試（最多 1 次）...';
+              return getActiveModels(paidKey, 'paid', false).then(function(paidModels) {
+                return callGeminiWithFallback(paidKey, paidModels.slice(0, 1), 0, parts, statusEl, secRef, 'PAID備援', {});
+              });
+            }
+            throw freeErr;
+          });
+      }
+
+      var pipeline;
+      if (tierMode === 'PRO' && paidKey) {
+        pipeline = getActiveModels(paidKey, 'paid', true)
+          .then(function(paidModels) {
+            return callGeminiWithFallback(paidKey, paidModels.slice(0, 3), 0, parts, statusEl, secRef, 'PRO', {});
+          })
+          .catch(function(paidErr) {
+            if (paidErr && paidErr.name === 'AbortError') throw paidErr;
+            if (freeKey) {
+              statusEl.textContent = '⚠️ PRO 付費流程異常，自動無縫降級回 FREE 免費金鑰...';
+              return runFreeFlow(false);
+            }
+            throw paidErr;
+          });
+      } else {
+        pipeline = runFreeFlow(true);
+      }
+
+      pipeline.then(function(items) {
         clearInterval(timer);
         btn.disabled = false;
         statusEl.classList.add('hidden');
@@ -1424,7 +1748,7 @@ function getEarliestExp(pName) {
         if (err && err.name === 'AbortError') {
           alert('解析逾時（超過 90 秒），建議減少單次圖片張數後重試。');
         } else {
-          alert('解析失敗：' + (err && err.message ? err.message : err));
+          alert('解析失敗：' + sanitizeErrorMsg(err && err.message ? err.message : err));
         }
       });
     }
@@ -1505,13 +1829,14 @@ function getEarliestExp(pName) {
           document.getElementById('batchPreviewArea').innerHTML = '';
           if (res && res.data) {
             appData = res.data;
+            saveDataCache(appData);
             populateCategories();
             filterProducts();
             renderExpiryAlerts();
             renderStatusList();
             renderLogs();
           } else {
-            loadData();
+            loadData(true);
           }
           var count = (res && res.count) ? res.count : payloads.length;
           showToast('🎉 批次入庫完成（共 ' + count + ' 筆）！');
