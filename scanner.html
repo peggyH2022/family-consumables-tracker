@@ -11,6 +11,9 @@
     #reader { width: 100%; max-width: 420px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #000; }
     #status { margin-top: 14px; font-size: 15px; font-weight: 600; color: #2563eb; min-height: 24px; }
     .hint { margin-top: 8px; font-size: 13px; color: #6b7280; }
+    .url-btn { margin-top: 14px; padding: 8px 16px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #374151; font-size: 13px; cursor: pointer; }
+    .url-btn.primary { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
@@ -18,22 +21,51 @@
   <div id="reader"></div>
   <div id="status">啟動相機中...</div>
   <div class="hint">連續辨識 3 次一致後會自動跳回庫存系統</div>
+  <div>
+    <button type="button" id="setupUrlBtn" class="url-btn primary hidden" onclick="promptAndSaveGasUrl(true)">🔗 設定系統網址（/exec）</button>
+    <button type="button" id="resetUrlBtn" class="url-btn" onclick="promptAndSaveGasUrl(false)">⚙️ 重設系統網址</button>
+  </div>
 
   <script>
     // Apps Script 正式部署網址 (/exec 結尾)：不寫死在程式碼中。
     // 讀取順序：網址參數 ?gas=... → 瀏覽器 localStorage → 首次使用時提示輸入一次
+    const GAS_STORAGE_KEY = 'gas_exec_url';
+
+    function isValidGasUrl(url) {
+      return /^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec(?:[?#].*)?$/.test(String(url || '').trim());
+    }
+
     function resolveGasUrl() {
-      const KEY = 'gas_exec_url';
-      let url = new URLSearchParams(location.search).get('gas') || '';
-      if (!url) url = localStorage.getItem(KEY) || '';
-      if (url.indexOf('https://script.google.com/') !== 0) {
+      let url = (new URLSearchParams(location.search).get('gas') || '').trim();
+      if (!isValidGasUrl(url)) url = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
+      if (!isValidGasUrl(url)) {
         url = (prompt('請貼上你的 Apps Script 網頁應用程式網址（/exec 結尾，設定一次即可）：') || '').trim();
       }
-      if (url.indexOf('https://script.google.com/') !== 0) return '';
-      localStorage.setItem(KEY, url);
+      if (!isValidGasUrl(url)) return '';
+      localStorage.setItem(GAS_STORAGE_KEY, url);
       return url;
     }
-    const GAS_URL = resolveGasUrl();
+
+    let GAS_URL = resolveGasUrl();
+    let scannerStarted = false;
+
+    function promptAndSaveGasUrl(autoStart) {
+      const current = localStorage.getItem(GAS_STORAGE_KEY) || '';
+      const input = (prompt('請貼上你的 Apps Script 網頁應用程式網址（須以 https://script.google.com/.../exec 結尾）：', current) || '').trim();
+      if (!input) return;
+      if (!isValidGasUrl(input)) {
+        alert('網址格式不正確，請確認為 Apps Script 正式部署網址（https://script.google.com/macros/s/.../exec）。');
+        return;
+      }
+      localStorage.setItem(GAS_STORAGE_KEY, input);
+      GAS_URL = input;
+      document.getElementById('setupUrlBtn').classList.add('hidden');
+      if (autoStart && !scannerStarted) {
+        startScanner();
+      } else {
+        document.getElementById('status').innerText = '✅ 已更新系統網址，請對準條碼';
+      }
+    }
 
     let lastCode = '';
     let matchCount = 0;
@@ -64,23 +96,42 @@
       document.getElementById('status').innerText = '讀取中：' + code + '（確認 ' + matchCount + '/3）';
 
       if (matchCount >= 3) {
+        if (!isValidGasUrl(GAS_URL)) {
+          document.getElementById('status').innerText = '⚠️ 尚未設定有效的系統網址，請點下方按鈕設定';
+          document.getElementById('setupUrlBtn').classList.remove('hidden');
+          return;
+        }
         isRedirecting = true;
         document.getElementById('status').innerText = '✅ 確認條碼：' + code + '，跳轉中...';
         html5QrCode.stop().catch(function() {}).finally(function() {
-          window.location.href = GAS_URL + '?barcode=' + encodeURIComponent(code);
+          const sep = GAS_URL.indexOf('?') === -1 ? '?' : '&';
+          window.location.href = GAS_URL + sep + 'barcode=' + encodeURIComponent(code);
         });
       }
     }
 
-    html5QrCode.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 260, height: 140 } },
-      onScanSuccess
-    ).then(function() {
-      document.getElementById('status').innerText = '請對準條碼（保持約 15～20 公分距離）';
-    }).catch(function(err) {
-      document.getElementById('status').innerText = '無法開啟相機：' + err;
-    });
+    function startScanner() {
+      if (scannerStarted) return;
+      scannerStarted = true;
+      document.getElementById('status').innerText = '啟動相機中...';
+      html5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 260, height: 140 } },
+        onScanSuccess
+      ).then(function() {
+        document.getElementById('status').innerText = '請對準條碼（保持約 15～20 公分距離）';
+      }).catch(function(err) {
+        scannerStarted = false;
+        document.getElementById('status').innerText = '無法開啟相機：' + err;
+      });
+    }
+
+    if (isValidGasUrl(GAS_URL)) {
+      startScanner();
+    } else {
+      document.getElementById('status').innerText = '⚠️ 尚未設定 Apps Script 系統網址，請先點擊下方按鈕設定';
+      document.getElementById('setupUrlBtn').classList.remove('hidden');
+    }
   </script>
 </body>
 </html>

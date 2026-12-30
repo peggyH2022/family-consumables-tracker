@@ -783,13 +783,19 @@
           var actionBtn = '';
           if (a.productName) {
             if (a.level === 'OVERSTOCK') {
-              actionBtn = '<button type="button" class="scrap-mini-btn" style="border-color:#D97706; color:#B45309;" onclick="goQuickAction(\'' + escapeHtml(a.productName).replace(/'/g, "\\'") + '\', \'送出\')">🎁 送出</button>';
+              actionBtn = '<button type="button" class="scrap-mini-btn" style="border-color:#D97706; color:#B45309;" data-product="' + escapeHtml(a.productName) + '" data-action="送出" onclick="handleQuickActionBtn(this)">🎁 送出</button>';
             } else {
-              actionBtn = '<button type="button" class="scrap-mini-btn" onclick="goQuickAction(\'' + escapeHtml(a.productName).replace(/'/g, "\\'") + '\', \'報廢\')">🗑️ 報廢</button>';
+              actionBtn = '<button type="button" class="scrap-mini-btn" data-product="' + escapeHtml(a.productName) + '" data-action="報廢" onclick="handleQuickActionBtn(this)">🗑️ 報廢</button>';
             }
           }
           return '<div class="expiry-row"><div>' + badge + escapeHtml(a.label) + '</div>' + actionBtn + '</div>';
         }).join('');
+    }
+
+    function handleQuickActionBtn(btn) {
+      var productName = btn.getAttribute('data-product') || '';
+      var actionName = btn.getAttribute('data-action') || '報廢';
+      if (productName) goQuickAction(productName, actionName);
     }
 
     function goQuickAction(productName, actionName) {
@@ -1464,46 +1470,58 @@ function getEarliestExp(pName) {
     }
 
     function submitBatchItems() {
-      if (!parsedBatchItems.length) return;
+      var validItems = parsedBatchItems.filter(function(item) {
+        return item && String(item.productName || '').trim();
+      });
+      if (!validItems.length) {
+        alert('請先為至少一筆品項選擇對應商品');
+        return;
+      }
+
       var btn = document.getElementById('batchSaveBtn');
       btn.disabled = true;
+      btn.textContent = '批次寫入中（共 ' + validItems.length + ' 筆）...';
 
-      var idx = 0;
-      function next() {
-        if (idx >= parsedBatchItems.length) {
+      var payloads = validItems.map(function(item) {
+        return {
+          actionType: '新購入庫',
+          productName: item.productName,
+          dateStr: item.dateStr || getTodayStr(),
+          qty: item.qty || 1,
+          cost: item.cost || '',
+          expiryDate: item.expiryDate || '',
+          excludeAvg: false,
+          note: item.note || ''
+        };
+      });
+
+      google.script.run
+        .withSuccessHandler(function(res) {
           btn.disabled = false;
           btn.textContent = '✅ 確認全部寫入庫存';
           parsedBatchItems = [];
           clearAllAiImages();
           document.getElementById('aiTextInput').value = '';
           document.getElementById('batchPreviewArea').innerHTML = '';
-          loadData();
-          showToast('🎉 批次入庫全部寫入完成！');
-          return;
-        }
-        btn.textContent = '寫入中 (' + (idx + 1) + '/' + parsedBatchItems.length + ')...';
-        var item = parsedBatchItems[idx];
-        if (!item.productName) { idx++; next(); return; }
-
-        google.script.run
-          .withSuccessHandler(function() { idx++; next(); })
-          .withFailureHandler(function(err) {
-            btn.disabled = false;
-            btn.textContent = '✅ 確認全部寫入庫存';
-            alert('第 ' + (idx + 1) + ' 筆寫入失敗：' + (err && err.message ? err.message : err));
-          })
-          .submitAction({
-            actionType: '新購入庫',
-            productName: item.productName,
-            dateStr: item.dateStr || getTodayStr(),
-            qty: item.qty || 1,
-            cost: item.cost || '',
-            expiryDate: item.expiryDate || '',
-            excludeAvg: false,
-            note: item.note || ''
-          });
-      }
-      next();
+          if (res && res.data) {
+            appData = res.data;
+            populateCategories();
+            filterProducts();
+            renderExpiryAlerts();
+            renderStatusList();
+            renderLogs();
+          } else {
+            loadData();
+          }
+          var count = (res && res.count) ? res.count : payloads.length;
+          showToast('🎉 批次入庫完成（共 ' + count + ' 筆）！');
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = '✅ 確認全部寫入庫存';
+          alert('批次寫入失敗：' + (err && err.message ? err.message : err));
+        })
+        .submitBatchActions(payloads);
     }
 
     function setStatusFilter(filter, btn) {
@@ -1516,6 +1534,11 @@ function getEarliestExp(pName) {
     function toggleCatExpand(catName) {
       expandedCategories[catName] = !expandedCategories[catName];
       renderStatusList();
+    }
+
+    function toggleCatExpandEl(el) {
+      var catName = el.getAttribute('data-cat');
+      if (catName) toggleCatExpand(catName);
     }
 
     function buildStoreLinksHtml(rawUrl) {
@@ -1754,7 +1777,7 @@ function getEarliestExp(pName) {
           '</div>';
         }).join('') + '</div>' : '';
 
-        return '<div class="status-item ' + bgClass + '" onclick="toggleCatExpand(\'' + escapeHtml(c.name).replace(/'/g, "\\'") + '\')">' +
+        return '<div class="status-item ' + bgClass + '" data-cat="' + escapeHtml(c.name) + '" onclick="toggleCatExpandEl(this)">' +
           '<div style="width:100%;">' +
             '<div class="status-title"><span>' + escapeHtml(c.status) + ' ' + escapeHtml(c.name) + linkBadge + '</span><span style="font-size:12px;">' + (isOpen ? '▲' : '▼') + '</span></div>' +
             '<div class="status-meta">未拆封：' + c.stockCount + ' 件（共 ' + c.stockTotal + ' ' + escapeHtml(c.unit) + '）' + daysText + '</div>' +
