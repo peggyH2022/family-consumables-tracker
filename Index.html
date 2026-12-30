@@ -604,9 +604,9 @@
 
   <script>
     var DATA_CACHE_KEY = 'him_cache_v1';
-    var DATA_CACHE_VERSION = 1;
+    var DATA_CACHE_VERSION = 2;
 
-    var appData = { categories: [], products: [], inUseMap: {}, recentLogs: [], expiryAlerts: [] };
+    var appData = { categories: [], products: [], inUseMap: {}, inUseExpMap: {}, recentLogs: [], expiryAlerts: [] };
     var appSettings = {
       scannerUrl: '',
       geminiApiKeyFree: '',
@@ -673,6 +673,7 @@
             categories: data.categories || [],
             products: data.products || [],
             inUseMap: data.inUseMap || {},
+            inUseExpMap: data.inUseExpMap || {},
             earliestExpMap: data.earliestExpMap || {},
             recentLogs: data.recentLogs || [],
             expiryAlerts: data.expiryAlerts || []
@@ -897,6 +898,7 @@
             var expDate = a.expiryDate || a.expDate || '';
             var dLeft = typeof a.daysLeft === 'number' ? a.daysLeft : diffDaysFromToday(expDate);
             var key = name + '|' + expDate + '|' + (a.type || '');
+            if (seen[key]) return;
             seen[key] = true;
             alerts.push({
               productName: name,
@@ -909,49 +911,6 @@
           }
         });
       }
-
-      // 已開封商品：到期前 15 天內才提醒（含 openedMonths 推算與紀錄 K 欄明確過期日）
-      (appData.products || []).forEach(function(p) {
-        var openDate = appData.inUseMap ? appData.inUseMap[p.name] : '';
-        if (!openDate) return;
-
-        var exp = '';
-        var explicitNote = '';
-        if (Array.isArray(appData.recentLogs)) {
-          for (var i = 0; i < appData.recentLogs.length; i++) {
-            var lg = appData.recentLogs[i];
-            if (lg && lg.product === p.name && lg.action === '開封使用' && lg.expiryDate) {
-              exp = lg.expiryDate;
-              explicitNote = '明確過期日';
-              break;
-            }
-          }
-        }
-
-        var openMonths = Number(p.openedMonths || p.openMonths || p.afterOpenMonths || p.openedExpMonths || 0);
-        if (!exp && openMonths > 0) {
-          exp = addMonthsStr(openDate, openMonths);
-          explicitNote = '開封後 ' + openMonths + ' 個月';
-        }
-
-        if (exp) {
-          var dLeft = diffDaysFromToday(exp);
-          if (dLeft !== null && dLeft <= 15) {
-            var key = p.name + '|' + exp + '|已開封效期';
-            if (!seen[key]) {
-              seen[key] = true;
-              alerts.push({
-                productName: p.name,
-                expiryDate: exp,
-                daysLeft: dLeft,
-                level: dLeft < 0 ? 'EXPIRED' : 'URGENT',
-                badge: dLeft < 0 ? '🔴 已過期 ' + Math.abs(dLeft) + ' 天' : '🟠 剩 ' + dLeft + ' 天到期',
-                label: p.name + '（' + explicitNote + '，到期日 ' + exp + '）'
-              });
-            }
-          }
-        }
-      });
 
       var weight = { EXPIRED: 0, URGENT: 1, OVERSTOCK: 2 };
       alerts.sort(function(a, b) {
@@ -1241,17 +1200,8 @@ function getEarliestExp(pName) {
 
       var inUseDate = appData.inUseMap ? appData.inUseMap[prod.name] : '';
       var openMonths = Number(prod.openedMonths || prod.openMonths || prod.afterOpenMonths || prod.openedExpMonths || 0);
-      var exp = '';
-
-      if (inUseDate && Array.isArray(appData.recentLogs)) {
-        for (var i = 0; i < appData.recentLogs.length; i++) {
-          var lg = appData.recentLogs[i];
-          if (lg && lg.product === prod.name && lg.action === '開封使用' && lg.expiryDate) {
-            exp = lg.expiryDate;
-            break;
-          }
-        }
-      }
+      var inUseExpObj = appData.inUseExpMap ? appData.inUseExpMap[prod.name] : null;
+      var exp = inUseExpObj && inUseExpObj.expDate ? inUseExpObj.expDate : '';
       if (!exp && inUseDate && openMonths > 0) {
         exp = addMonthsStr(inUseDate, openMonths);
       }

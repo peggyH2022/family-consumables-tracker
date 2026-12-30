@@ -112,14 +112,76 @@ function saveAppSettings(cfg) {
   };
 }
 
-function addMonths_(dateObj, months) {
-  const d = new Date(dateObj.getTime());
-  d.setMonth(d.getMonth() + months);
-  return d;
-}
+const JAPAN_PLATFORMS = [
+  { key: 'AMAZON_JP', label: 'Amazon JP', domain: 'amazon.co.jp' },
+  { key: 'SUGI', label: 'SUGI 藥妝', domain: 'tw.sugisugi-store.com' },
+  { key: 'DAIKOKU', label: '大國藥妝', domain: 'dkglobal-daikokudrug.com' }
+];
 
 function formatDateYmd_(dateObj, tz) {
   return Utilities.formatDate(dateObj, tz, 'yyyy-MM-dd');
+}
+
+function parseLocalDate_(val) {
+  if (val instanceof Date) {
+    const d = new Date(val.getTime());
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+  const s = String(val || '').trim().replace(/\//g, '-');
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const dt = new Date(val);
+  if (isNaN(dt.getTime())) return null;
+  dt.setHours(0, 0, 0, 0);
+  return dt;
+}
+
+function normalizeDateStr_(val, tz) {
+  if (!val) return '';
+  if (val instanceof Date) return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
+  const s = String(val).trim().replace(/\//g, '-');
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return '';
+  return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+}
+
+function addMonthsStr_(dateStr, months, tz) {
+  if (!dateStr || !months) return '';
+  const parts = String(dateStr).split('-');
+  if (parts.length !== 3) return '';
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1 + Number(months), Number(parts[2]));
+  return Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+}
+
+function getReliableDaysPerUnit_(prod, catRateMap, catGroupMap) {
+  if (!prod) return null;
+  const rate = catRateMap[prod.category] || 0;
+  if (rate > 0 && prod.unitQty > 0) {
+    return { days: Math.max(1, Math.round(prod.unitQty / rate)), source: '歷史耗速' };
+  }
+  const group = catGroupMap[prod.category] || '';
+  if (group === '食物與保健') {
+    const name = String(prod.name || '');
+    const mDay = name.match(/(\d+)\s*日分/);
+    if (mDay && Number(mDay[1]) > 0) return { days: Number(mDay[1]), source: '品名日分' };
+    const mPack = name.match(/(\d+)\s*[包份入]/);
+    if (mPack && Number(mPack[1]) > 0) return { days: Number(mPack[1]), source: '品名份數' };
+  }
+  return null;
+}
+
+function estimateDaysPerUnit_(prod, catRateMap, catGroupMap) {
+  const reliable = getReliableDaysPerUnit_(prod, catRateMap, catGroupMap);
+  return reliable ? reliable.days : 90;
+}
+
+function extractUrls_(rawUrl) {
+  if (!rawUrl) return [];
+  return String(rawUrl)
+    .split(/[\n,\s]+/)
+    .map(function(u) { return u.trim(); })
+    .filter(function(u) { return u.indexOf('http') === 0; });
 }
 
 function getInitialData() {
@@ -189,46 +251,8 @@ function getInitialData() {
 
   const logLastRow = logSheet.getLastRow();
   const recentLogs = [];
-  const openMap = {};
-  const openExpMap = {};
+  const openQueueMap = {};
   const stockBatches = {};
-
-  function normalizeDateStr_(val) {
-    if (!val) return '';
-    if (val instanceof Date) return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
-    const s = String(val).trim().replace(/\//g, '-');
-    const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    if (!m) return '';
-    return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
-  }
-
-  function addMonthsStr_(dateStr, months) {
-    if (!dateStr || !months) return '';
-    const parts = String(dateStr).split('-');
-    if (parts.length !== 3) return '';
-    const d = new Date(Number(parts[0]), Number(parts[1]) - 1 + Number(months), Number(parts[2]));
-    return Utilities.formatDate(d, tz, 'yyyy-MM-dd');
-  }
-
-  function estimateDaysPerUnit_(prod) {
-    const rate = catRateMap[prod.category] || 0;
-    if (rate > 0 && prod.unitQty > 0) {
-      return Math.max(1, Math.round(prod.unitQty / rate));
-    }
-    const group = catGroupMap[prod.category] || '';
-    if (group === '食物與保健') {
-      const name = String(prod.name || '');
-      const mDay = name.match(/(\d+)\s*日分/);
-      if (mDay && Number(mDay[1]) > 0) {
-        return Number(mDay[1]);
-      }
-      const mPack = name.match(/(\d+)\s*[包份入]/);
-      if (mPack && Number(mPack[1]) > 0) {
-        return Number(mPack[1]);
-      }
-    }
-    return 90;
-  }
 
   if (logLastRow >= 2) {
     const logValues = logSheet.getRange(2, 1, logLastRow - 1, 11).getValues();
@@ -239,8 +263,8 @@ function getInitialData() {
       const action = String(row[4] || '').trim();
       if (!productName) return;
 
-      const dateStr = normalizeDateStr_(row[1]);
-      const explicitExp = normalizeDateStr_(row[10]);
+      const dateStr = normalizeDateStr_(row[1], tz);
+      const explicitExp = normalizeDateStr_(row[10], tz);
       const qty = Number(row[5]) || 0;
 
       events.push({
@@ -269,21 +293,24 @@ function getInitialData() {
       const pName = ev.productName;
       const prod = skuMap[pName];
       if (ev.action === '開封使用') {
-        if (ev.dateStr) {
-          if (!openMap[pName]) openMap[pName] = [];
-          openMap[pName].push(ev.dateStr);
-        }
-        if (ev.explicitExp) {
-          if (!openExpMap[pName]) openExpMap[pName] = [];
-          openExpMap[pName].push(ev.explicitExp);
+        if (ev.dateStr || ev.explicitExp) {
+          if (!openQueueMap[pName]) openQueueMap[pName] = [];
+          const calcExp = ev.explicitExp || (prod && prod.openedMonths > 0 ? addMonthsStr_(ev.dateStr, prod.openedMonths, tz) : '');
+          const expNote = ev.explicitExp
+            ? '明確過期日'
+            : (prod && prod.openedMonths > 0 ? ('開封後 ' + prod.openedMonths + ' 個月') : '');
+          openQueueMap[pName].push({
+            openDate: ev.dateStr,
+            expDate: calcExp,
+            expNote: expNote
+          });
         }
       } else if (ev.action === '用完' || ev.action === '報廢') {
-        if (openMap[pName] && openMap[pName].length > 0) openMap[pName].shift();
-        if (openExpMap[pName] && openExpMap[pName].length > 0) openExpMap[pName].shift();
+        if (openQueueMap[pName] && openQueueMap[pName].length > 0) openQueueMap[pName].shift();
       }
 
       if ((ev.action === '新購入庫' || ev.action === '初始盤點') && ev.qty > 0) {
-        const expDate = ev.explicitExp || (prod && prod.unopenedMonths > 0 ? addMonthsStr_(ev.dateStr, prod.unopenedMonths) : '');
+        const expDate = ev.explicitExp || (prod && prod.unopenedMonths > 0 ? addMonthsStr_(ev.dateStr, prod.unopenedMonths, tz) : '');
         if (!stockBatches[pName]) stockBatches[pName] = [];
         stockBatches[pName].push({ qty: ev.qty, expDate: expDate });
       } else if ((ev.action === '開封使用' || ev.action === '送出' || ev.action === '報廢') && ev.qty > 0) {
@@ -303,9 +330,26 @@ function getInitialData() {
   }
 
   const inUseMap = {};
-  Object.keys(openMap).forEach(function(p) {
-    if (openMap[p].length > 0) {
-      inUseMap[p] = openMap[p][openMap[p].length - 1];
+  const inUseExpMap = {};
+  Object.keys(openQueueMap).forEach(function(p) {
+    const q = openQueueMap[p];
+    if (!q || q.length === 0) return;
+    const latestWithDate = q.filter(function(item) { return Boolean(item.openDate); });
+    if (latestWithDate.length > 0) {
+      inUseMap[p] = latestWithDate[latestWithDate.length - 1].openDate;
+    }
+    let earliestExpItem = null;
+    q.forEach(function(item) {
+      if (!item.expDate) return;
+      if (!earliestExpItem || item.expDate < earliestExpItem.expDate) {
+        earliestExpItem = item;
+      }
+    });
+    if (earliestExpItem) {
+      inUseExpMap[p] = {
+        expDate: earliestExpItem.expDate,
+        note: earliestExpItem.expNote || ''
+      };
     }
   });
 
@@ -319,7 +363,7 @@ function getInitialData() {
     const prod = skuMap[pName];
     if (!prod || prod.currentStock <= 0) return;
 
-    const daysPerUnit = estimateDaysPerUnit_(prod);
+    const daysPerUnit = estimateDaysPerUnit_(prod, catRateMap, catGroupMap);
 
     let inUseRemDays = 0;
     if (inUseMap[pName]) {
@@ -371,27 +415,28 @@ function getInitialData() {
     });
   });
 
-  // B) 已開封明確過期日：15 天內才提醒
-  Object.keys(openExpMap).forEach(function(pName) {
-    (openExpMap[pName] || []).forEach(function(expDate) {
-      if (!expDate) return;
-      const expMs = new Date(expDate + 'T00:00:00').getTime();
+  // B) 已開封商品效期（含明確過期日與開封後效期）：15 天內才提醒
+  Object.keys(openQueueMap).forEach(function(pName) {
+    (openQueueMap[pName] || []).forEach(function(item) {
+      if (!item || !item.expDate) return;
+      const expMs = new Date(item.expDate + 'T00:00:00').getTime();
       const daysLeft = Math.round((expMs - todayMs) / 86400000);
       if (daysLeft <= 15) {
+        const noteLabel = item.expNote || '效期';
         expiryAlerts.push({
           productName: pName,
-          type: '已開封明確過期日',
+          type: noteLabel === '明確過期日' ? '已開封明確過期日' : '已開封效期',
           level: daysLeft < 0 ? 'EXPIRED' : 'URGENT',
-          expiryDate: expDate,
+          expiryDate: item.expDate,
           daysLeft: daysLeft,
           badge: daysLeft < 0 ? '🔴 已過期 ' + Math.abs(daysLeft) + ' 天' : '🟠 剩 ' + daysLeft + ' 天到期',
-          message: pName + '（使用中，明確過期日 ' + expDate + '）'
+          message: pName + '（使用中，' + noteLabel + '，到期日 ' + item.expDate + '）'
         });
       }
     });
   });
 
-const earliestExpMap = {};
+  const earliestExpMap = {};
   Object.keys(stockBatches).forEach(function(pName) {
     const prod = skuMap[pName];
     if (!prod || prod.currentStock <= 0) return;
@@ -417,6 +462,7 @@ const earliestExpMap = {};
     categories: categories,
     products: products,
     inUseMap: inUseMap,
+    inUseExpMap: inUseExpMap,
     earliestExpMap: earliestExpMap,
     recentLogs: recentLogs.reverse().slice(0, 15),
     expiryAlerts: expiryAlerts,
@@ -606,21 +652,6 @@ function recalculateConsumptionRates_() {
 
   const catRows = catSheet.getRange(2, 1, catLastRow - 1, 10).getValues();
   const logRows = logSheet.getRange(2, 1, logLastRow - 1, 10).getValues();
-
-  function parseLocalDate_(val) {
-    if (val instanceof Date) {
-      const d = new Date(val.getTime());
-      d.setHours(0, 0, 0, 0);
-      return d;
-    }
-    const s = String(val || '').trim().replace(/\//g, '-');
-    const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    const dt = new Date(val);
-    if (isNaN(dt.getTime())) return null;
-    dt.setHours(0, 0, 0, 0);
-    return dt;
-  }
 
   const events = [];
   logRows.forEach(row => {
@@ -842,60 +873,6 @@ function checkAndSendDailyAlerts() {
     });
   }
 
-  function normalizeDateStr_(val) {
-    if (!val) return '';
-    if (val instanceof Date) return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
-    const s = String(val).trim().replace(/\//g, '-');
-    const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    if (!m) return '';
-    return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
-  }
-
-  function addMonthsStr_(dateStr, months) {
-    if (!dateStr || !months) return '';
-    const parts = String(dateStr).split('-');
-    if (parts.length !== 3) return '';
-    const d = new Date(Number(parts[0]), Number(parts[1]) - 1 + Number(months), Number(parts[2]));
-    return Utilities.formatDate(d, tz, 'yyyy-MM-dd');
-  }
-
-  function hasReliableDaysEstimate_(prod) {
-    const rate = catRateMap[prod.category] || 0;
-    if (rate > 0 && prod.unitQty > 0) return true;
-    const group = catGroupMap[prod.category] || '';
-    if (group === '食物與保健') {
-      const name = String(prod.name || '');
-      if (/(\d+)\s*日分/.test(name) || /(\d+)\s*[包份入]/.test(name)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function estimateDaysPerUnit_(prod) {
-    const rate = catRateMap[prod.category] || 0;
-    if (rate > 0 && prod.unitQty > 0) {
-      return Math.max(1, Math.round(prod.unitQty / rate));
-    }
-    const group = catGroupMap[prod.category] || '';
-    if (group === '食物與保健') {
-      const name = String(prod.name || '');
-      const mDay = name.match(/(\d+)\s*日分/);
-      if (mDay && Number(mDay[1]) > 0) return Number(mDay[1]);
-      const mPack = name.match(/(\d+)\s*[包份入]/);
-      if (mPack && Number(mPack[1]) > 0) return Number(mPack[1]);
-    }
-    return 90;
-  }
-
-  function extractUrls_(rawUrl) {
-    if (!rawUrl) return [];
-    return String(rawUrl)
-      .split(/[\n,\s]+/)
-      .map(function(u) { return u.trim(); })
-      .filter(function(u) { return u.indexOf('http') === 0; });
-  }
-
   function findPlatformUrl_(prod, domain) {
     const urls = extractUrls_(prod.purchaseUrl || '');
     const targetDomain = String(domain || '').toLowerCase();
@@ -922,12 +899,12 @@ function checkAndSendDailyAlerts() {
       if (!productName) return;
       events.push({
         recordId: String(row[0] || '').trim(),
-        dateStr: normalizeDateStr_(row[1]),
+        dateStr: normalizeDateStr_(row[1], tz),
         productName: productName,
         action: action,
         qty: Number(row[5]) || 0,
         amount: Number(row[7]) || 0,
-        explicitExp: normalizeDateStr_(row[10])
+        explicitExp: normalizeDateStr_(row[10], tz)
       });
     });
 
@@ -937,7 +914,7 @@ function checkAndSendDailyAlerts() {
       const prod = skuMap[pName];
       if (ev.action === '開封使用') {
         if (!openQueueMap[pName]) openQueueMap[pName] = [];
-        const calcOpenExp = ev.explicitExp || (prod && prod.openedMonths > 0 ? addMonthsStr_(ev.dateStr, prod.openedMonths) : '');
+        const calcOpenExp = ev.explicitExp || (prod && prod.openedMonths > 0 ? addMonthsStr_(ev.dateStr, prod.openedMonths, tz) : '');
         openQueueMap[pName].push({
           recordId: ev.recordId || ev.dateStr,
           openDate: ev.dateStr,
@@ -950,7 +927,7 @@ function checkAndSendDailyAlerts() {
       }
 
       if ((ev.action === '新購入庫' || ev.action === '初始盤點') && ev.qty > 0) {
-        const expDate = ev.explicitExp || (prod && prod.unopenedMonths > 0 ? addMonthsStr_(ev.dateStr, prod.unopenedMonths) : '');
+        const expDate = ev.explicitExp || (prod && prod.unopenedMonths > 0 ? addMonthsStr_(ev.dateStr, prod.unopenedMonths, tz) : '');
         if (!stockBatches[pName]) stockBatches[pName] = [];
         stockBatches[pName].push({
           recordId: ev.recordId || ev.dateStr,
@@ -1067,10 +1044,10 @@ function checkAndSendDailyAlerts() {
       const otherProd = skuMap[otherName];
       if (!otherProd || otherProd.category !== catName) return;
 
-      if (hasReliableDaysEstimate_(otherProd)) {
+      if (getReliableDaysPerUnit_(otherProd, catRateMap, catGroupMap)) {
         hasAnyDays = true;
       }
-      const otherDaysPerUnit = estimateDaysPerUnit_(otherProd);
+      const otherDaysPerUnit = estimateDaysPerUnit_(otherProd, catRateMap, catGroupMap);
       let otherInUseRem = 0;
       (openQueueMap[otherName] || []).forEach(function(item) {
         if (!item.openDate) return;
@@ -1097,7 +1074,7 @@ function checkAndSendDailyAlerts() {
   function getHoardCapText_(prod) {
     const MAX_HOARD_DAYS = 120;
     const EXPIRY_BUFFER_DAYS = 30;
-    const daysPerUnit = estimateDaysPerUnit_(prod);
+    const daysPerUnit = estimateDaysPerUnit_(prod, catRateMap, catGroupMap);
     const packMultiplier = Math.max(1, Number(prod.inMultiplier) || 1);
     const packDays = daysPerUnit * packMultiplier;
     const catSupply = getCategorySupplyInfo_(prod.category);
@@ -1140,11 +1117,7 @@ function checkAndSendDailyAlerts() {
     const triggeredNames = Object.keys(lowStockProductSet);
     if (triggeredNames.length === 0) return [];
 
-    const platforms = [
-      { key: 'AMAZON_JP', label: 'Amazon JP', domain: 'amazon.co.jp' },
-      { key: 'SUGI', label: 'SUGI 藥妝', domain: 'tw.sugisugi-store.com' },
-      { key: 'DAIKOKU', label: '大國藥妝', domain: 'dkglobal-daikokudrug.com' }
-    ];
+    const platforms = JAPAN_PLATFORMS;
 
     const triggeredPlatforms = {};
     triggeredNames.forEach(function(pName) {
@@ -1257,7 +1230,7 @@ function checkAndSendDailyAlerts() {
     const activeList = openQueueMap[pName] || [];
     if (!prod || activeList.length === 0) return;
 
-    const daysPerUnit = estimateDaysPerUnit_(prod);
+    const daysPerUnit = estimateDaysPerUnit_(prod, catRateMap, catGroupMap);
     const warnDays = catWarnDaysMap[prod.category] || 30;
     const isOutOfStock = (prod.currentStock <= 0) && ((catStockCountMap[prod.category] || 0) <= 0);
 
@@ -1589,11 +1562,7 @@ function getJapanTripPurchasePlan(targetDays) {
     throw new Error('找不到必要的工作表（品類總覽 / 商品規格 / 紀錄）');
   }
 
-  const japanDomains = [
-    { label: 'Amazon JP', domain: 'amazon.co.jp' },
-    { label: 'SUGI 藥妝', domain: 'tw.sugisugi-store.com' },
-    { label: '大國藥妝', domain: 'dkglobal-daikokudrug.com' }
-  ];
+  const japanDomains = JAPAN_PLATFORMS;
 
   // 1. 讀取品類總覽
   const catRateMap = {};
@@ -1644,22 +1613,8 @@ function getJapanTripPurchasePlan(targetDays) {
     });
   }
 
-  function normalizeDateStr_(val) {
-    if (!val) return '';
-    if (val instanceof Date) return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
-    const s = String(val).trim().replace(/\//g, '-');
-    const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    if (!m) return '';
-    return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
-  }
-
   function extractJapanUrls_(rawUrl) {
-    if (!rawUrl) return [];
-    const urls = String(rawUrl)
-      .split(/[\n,\s]+/)
-      .map(function(u) { return u.trim(); })
-      .filter(function(u) { return u.indexOf('http') === 0; });
-
+    const urls = extractUrls_(rawUrl);
     const matched = [];
     urls.forEach(function(u) {
       const lower = u.toLowerCase();
@@ -1671,22 +1626,6 @@ function getJapanTripPurchasePlan(targetDays) {
       }
     });
     return matched;
-  }
-
-  function getReliableDaysPerUnit_(prod) {
-    const rate = catRateMap[prod.category] || 0;
-    if (rate > 0 && prod.unitQty > 0) {
-      return { days: Math.max(1, Math.round(prod.unitQty / rate)), source: '歷史耗速' };
-    }
-    const group = catGroupMap[prod.category] || '';
-    if (group === '食物與保健') {
-      const name = String(prod.name || '');
-      const mDay = name.match(/(\d+)\s*日分/);
-      if (mDay && Number(mDay[1]) > 0) return { days: Number(mDay[1]), source: '品名日分' };
-      const mPack = name.match(/(\d+)\s*[包份入]/);
-      if (mPack && Number(mPack[1]) > 0) return { days: Number(mPack[1]), source: '品名份數' };
-    }
-    return null;
   }
 
   // 3. 重播紀錄（計算目前開封剩餘天數 & 歷史單件均價）
@@ -1702,7 +1641,7 @@ function getJapanTripPurchasePlan(targetDays) {
       const action = String(row[4] || '').trim();
       if (!productName) return;
       events.push({
-        dateStr: normalizeDateStr_(row[1]),
+        dateStr: normalizeDateStr_(row[1], tz),
         productName: productName,
         action: action,
         qty: Number(row[5]) || 0,
@@ -1786,7 +1725,7 @@ function getJapanTripPurchasePlan(targetDays) {
 
     group.allProducts.forEach(function(prod) {
       catTotalStock += prod.currentStock;
-      const rateInfo = getReliableDaysPerUnit_(prod);
+      const rateInfo = getReliableDaysPerUnit_(prod, catRateMap, catGroupMap);
       if (!rateInfo) return;
 
       hasAnyReliableRate = true;
@@ -1874,7 +1813,7 @@ function getJapanTripPurchasePlan(targetDays) {
     // 針對此品類內各日本商品計算「若選買此款需買幾組」
     const options = [];
     group.jpProducts.forEach(function(prod) {
-      const rateInfo = getReliableDaysPerUnit_(prod) || fallbackRateInfo;
+      const rateInfo = getReliableDaysPerUnit_(prod, catRateMap, catGroupMap) || fallbackRateInfo;
       const daysPerUnit = rateInfo.days;
       const rawBuyUnits = Math.ceil(needDays / daysPerUnit);
       let maxSafeUnits = rawBuyUnits;
